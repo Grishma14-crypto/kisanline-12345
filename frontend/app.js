@@ -36,7 +36,85 @@
     counts: { total: 0, open: 0, assigned: 0, verified_solved: 0 },
     assistants: [],
     supervisorFilter: "ALL",
+    drafts: {}, // ticketId -> { file, previewUrl, gps, smsPreview, demoOtp }
   };
+
+  function getDraft(ticketId) {
+    if (!state.drafts[ticketId]) {
+      state.drafts[ticketId] = {
+        file: null,
+        previewUrl: null,
+        gps: null,
+        smsPreview: null,
+        demoOtp: null,
+      };
+    }
+    return state.drafts[ticketId];
+  }
+
+  function getNepalFallbackGps(locationText = "") {
+    const loc = locationText.toLowerCase();
+    const presets = [
+      { keys: ["chitwan", "bharatpur"], lat: 27.6776, lng: 84.435, place: "Bharatpur, Chitwan" },
+      { keys: ["kaski", "pokhara"], lat: 28.2096, lng: 83.9856, place: "Pokhara, Kaski" },
+      { keys: ["makwanpur", "hetauda"], lat: 27.4291, lng: 85.0297, place: "Hetauda, Makwanpur" },
+      { keys: ["jhapa", "birtamod"], lat: 26.6442, lng: 87.9869, place: "Birtamod, Jhapa" },
+      { keys: ["morang", "biratnagar"], lat: 26.4525, lng: 87.2718, place: "Biratnagar, Morang" },
+      { keys: ["rupandehi", "butwal"], lat: 27.6866, lng: 83.4323, place: "Butwal, Rupandehi" },
+      { keys: ["sunsari", "dharan"], lat: 26.8065, lng: 87.2846, place: "Dharan, Sunsari" },
+      { keys: ["dhanusha", "janakpur"], lat: 26.7288, lng: 85.9263, place: "Janakpur, Dhanusha" },
+      { keys: ["banke", "nepalgunj"], lat: 28.05, lng: 81.6167, place: "Nepalgunj, Banke" },
+      { keys: ["kailali", "dhangadhi"], lat: 28.6852, lng: 80.5897, place: "Dhangadhi, Kailali" },
+      { keys: ["lalitpur", "patan"], lat: 27.6644, lng: 85.3188, place: "Lalitpur, Bagmati" },
+    ];
+    for (const p of presets) {
+      if (p.keys.some((k) => loc.includes(k))) {
+        return {
+          latitude: p.lat,
+          longitude: p.lng,
+          accuracy_m: 120,
+          gps_source: "nepal_fallback",
+          label: p.place,
+          captured_at: new Date().toISOString(),
+        };
+      }
+    }
+    return {
+      latitude: 27.7172,
+      longitude: 85.324,
+      accuracy_m: 150,
+      gps_source: "nepal_fallback",
+      label: "Kathmandu, Nepal",
+      captured_at: new Date().toISOString(),
+    };
+  }
+
+  function requestGpsWithNepalFallback(locationText) {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        resolve(getNepalFallbackGps(locationText));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          resolve({
+            latitude: Number(position.coords.latitude.toFixed(6)),
+            longitude: Number(position.coords.longitude.toFixed(6)),
+            accuracy_m: position.coords.accuracy
+              ? Math.round(position.coords.accuracy)
+              : null,
+            gps_source: "browser",
+            label: "Device GPS",
+            captured_at: new Date().toISOString(),
+          });
+        },
+        () => {
+          resolve(getNepalFallbackGps(locationText));
+        },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
+      );
+    });
+  }
 
   // ---------- DOM References ----------
   const loginView = document.getElementById("login-view");
@@ -196,10 +274,16 @@
   }
 
   function clearSession() {
+    Object.values(state.drafts).forEach((d) => {
+      if (d.previewUrl && d.previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(d.previewUrl);
+      }
+    });
     state.token = null;
     state.user = null;
     state.tickets = [];
     state.assistants = [];
+    state.drafts = {};
     state.counts = { total: 0, open: 0, assigned: 0, verified_solved: 0 };
     localStorage.removeItem(STORAGE_TOKEN_KEY);
     localStorage.removeItem(STORAGE_USER_KEY);
@@ -715,6 +799,432 @@
     });
   }
 
+  // ---------- Local Field Assistant Dashboard ----------
+  function renderAssistantStatsHtml(counts) {
+    return `
+      <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="stat-card">
+          <span class="stat-label">Assigned Visits</span>
+          <span class="stat-value">${counts.total}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Pending Verification</span>
+          <span class="stat-value">${counts.assigned}</span>
+        </div>
+        <div class="stat-card stat-card-accent">
+          <span class="stat-label">Verified Solved</span>
+          <span class="stat-value">${counts.verified_solved}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAssistantDashboard() {
+    const cardsHtml = state.tickets.length
+      ? state.tickets
+          .map((t) => {
+            const proof = t.verification_proof;
+            const draft = getDraft(t.id);
+            const hasSavedProof = Boolean(proof);
+            const otpSent = Boolean((proof && proof.otp_sent_at) || draft.demoOtp);
+
+            const activePreviewUrl =
+              draft.previewUrl || (proof ? resolveMediaUrl(proof.photo_url) : "");
+
+            const activeGps = draft.gps || (proof
+              ? {
+                  latitude: proof.latitude,
+                  longitude: proof.longitude,
+                  accuracy_m: proof.accuracy_m,
+                  gps_source: proof.gps_source,
+                  captured_at: proof.captured_at,
+                }
+              : null);
+
+            const cardTone =
+              t.status === "VERIFIED_SOLVED"
+                ? "ticket-card-solved"
+                : "ticket-card-assigned";
+
+            return `
+            <article class="ticket-card ${cardTone}" data-assistant-card="${t.id}">
+              <div class="ticket-head">
+                <div class="ticket-id-group">
+                  <span class="ticket-code">${escapeHtml(t.ticket_code)}</span>
+                  ${statusBadgeHtml(t)}
+                </div>
+                <span class="ticket-time">Updated ${escapeHtml(formatTimestamp(t.updated_at))}</span>
+              </div>
+
+              <div class="ticket-farmer-row">
+                <span class="meta-item"><span class="meta-label">Farmer:</span> <strong>${escapeHtml(t.farmer_name)}</strong></span>
+                <span class="meta-item">
+                  <span class="meta-label">Phone:</span>
+                  <a class="phone-call-link" href="tel:${escapeHtml(t.phone_number)}">${escapeHtml(t.phone_number)}</a>
+                </span>
+                <span class="meta-item"><span class="meta-label">Location:</span> ${escapeHtml(t.location)}</span>
+              </div>
+
+              <div class="problem-box">${escapeHtml(t.problem_description)}</div>
+
+              ${
+                t.guidance_note
+                  ? `<div class="guidance-box">
+                      <strong>Supervisor Guidance Note</strong>
+                      ${escapeHtml(t.guidance_note)}
+                    </div>`
+                  : ""
+              }
+
+              ${
+                t.status === "VERIFIED_SOLVED"
+                  ? renderProofSummaryHtml(t)
+                  : `
+                  <div class="verify-steps">
+                    <!-- Step 1: Photo + GPS + Timestamp -->
+                    <div class="step-box ${hasSavedProof && !draft.file ? "step-box-complete" : ""}">
+                      <div class="step-header">
+                        <h4 class="step-title">Step 1: Live Photo &amp; GPS Proof</h4>
+                        ${
+                          hasSavedProof
+                            ? `<span class="badge badge-solved">Saved</span>`
+                            : `<span class="badge badge-subtle">Required</span>`
+                        }
+                      </div>
+
+                      <div class="photo-preview-wrap">
+                        ${
+                          activePreviewUrl
+                            ? `<img src="${escapeHtml(activePreviewUrl)}" alt="Captured field photo for ${escapeHtml(t.ticket_code)}" />`
+                            : `<span>No field photo captured yet.<br />Use your camera to take a live visit photo.</span>`
+                        }
+                      </div>
+
+                      <input
+                        id="photo-input-${t.id}"
+                        class="file-input-hidden"
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        data-photo-input="${t.id}"
+                      />
+
+                      <div class="step-actions-row">
+                        <label for="photo-input-${t.id}" class="btn btn-outline btn-sm">
+                          ${activePreviewUrl ? "Retake Live Photo" : "Capture Live Photo"}
+                        </label>
+                        <button
+                          type="button"
+                          class="btn btn-outline btn-sm"
+                          data-gps-btn="${t.id}"
+                          data-ticket-location="${escapeHtml(t.location)}"
+                        >
+                          ${activeGps ? "Refresh GPS" : "Capture GPS"}
+                        </button>
+                      </div>
+
+                      <div class="gps-readout">
+                        ${
+                          activeGps
+                            ? `
+                              <div class="gps-readout-row">
+                                <span><strong>GPS:</strong> <code>${Number(activeGps.latitude).toFixed(5)}, ${Number(activeGps.longitude).toFixed(5)}</code></span>
+                                <span class="badge ${
+                                  activeGps.gps_source === "nepal_fallback"
+                                    ? "badge-subtle"
+                                    : "badge-teal"
+                                }">${
+                                  activeGps.gps_source === "nepal_fallback"
+                                    ? "Nepal Fallback"
+                                    : "Live GPS"
+                                }</span>
+                              </div>
+                              <span class="field-hint">Timestamp: ${escapeHtml(formatTimestamp(activeGps.captured_at))}${
+                                activeGps.accuracy_m ? ` · ±${escapeHtml(activeGps.accuracy_m)}m` : ""
+                              }</span>
+                            `
+                            : `<span class="field-hint">GPS not captured yet. Click "Capture GPS" (uses Nepal fallback if unavailable).</span>`
+                        }
+                      </div>
+
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm btn-block"
+                        data-save-proof="${t.id}"
+                        data-ticket-location="${escapeHtml(t.location)}"
+                        ${!draft.file ? "disabled" : ""}
+                      >
+                        ${
+                          hasSavedProof && !draft.file
+                            ? "Photo & GPS Saved"
+                            : "Save Photo & GPS Proof"
+                        }
+                      </button>
+                    </div>
+
+                    <!-- Step 2: 4-Digit Farmer OTP -->
+                    <div class="step-box ${!hasSavedProof ? "step-box-locked" : ""}">
+                      <div class="step-header">
+                        <h4 class="step-title">Step 2: Farmer 4-Digit OTP</h4>
+                        ${
+                          otpSent
+                            ? `<span class="badge badge-teal">SMS Sent</span>`
+                            : `<span class="badge badge-subtle">Locked</span>`
+                        }
+                      </div>
+
+                      <p class="field-hint" style="margin:0;">
+                        Send a 4-digit SMS code to the farmer's basic feature phone (<strong>${escapeHtml(
+                          t.phone_number
+                        )}</strong>). Ask the farmer to read it aloud to confirm the issue is solved.
+                      </p>
+
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm btn-block"
+                        data-send-otp="${t.id}"
+                        ${!hasSavedProof ? "disabled" : ""}
+                      >
+                        ${otpSent ? "Resend 4-Digit OTP to Farmer" : "Send 4-Digit OTP to Farmer"}
+                      </button>
+
+                      ${
+                        draft.demoOtp
+                          ? `<div class="sms-preview-box">
+                              <div class="sms-preview-header">
+                                <span>Simulated SMS · ${escapeHtml(t.phone_number)}</span>
+                                <span class="sms-otp-pill">${escapeHtml(draft.demoOtp)}</span>
+                              </div>
+                              <div>${escapeHtml(draft.smsPreview || "")}</div>
+                            </div>`
+                          : proof && proof.otp_sent_at
+                          ? `<div class="alert alert-info">OTP previously sent at ${escapeHtml(
+                              formatTimestamp(proof.otp_sent_at)
+                            )}. Enter the farmer's 4-digit code or resend a new code.</div>`
+                          : ""
+                      }
+
+                      <form class="otp-verify-form form-stack" data-verify-ticket="${t.id}">
+                        <div class="otp-form-row">
+                          <input
+                            type="text"
+                            name="otp_code"
+                            class="otp-input"
+                            inputmode="numeric"
+                            pattern="[0-9]{4}"
+                            maxlength="4"
+                            placeholder="0000"
+                            aria-label="4-digit farmer OTP"
+                            ${!hasSavedProof || !otpSent ? "disabled" : ""}
+                            required
+                          />
+                          <button
+                            type="submit"
+                            class="btn btn-teal"
+                            style="flex:1;"
+                            ${!hasSavedProof || !otpSent ? "disabled" : ""}
+                          >
+                            Verified Solved
+                          </button>
+                        </div>
+                        <span class="field-hint" data-otp-error="${t.id}" style="color:#B91C1C;"></span>
+                      </form>
+                    </div>
+                  </div>
+                `
+              }
+            </article>
+          `;
+          })
+          .join("")
+      : `<div class="empty-state"><strong>No field visits assigned yet</strong>Assigned tickets from the Supervisor will appear here automatically when you refresh.</div>`;
+
+    dashboardRoot.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h2>Local Field Assistant</h2>
+          <p>Capture live visit proof (Photo + GPS + Timestamp), then confirm resolution with the farmer's 4-digit SMS OTP.</p>
+        </div>
+        <button id="refresh-btn" type="button" class="btn btn-outline btn-sm">Refresh Visits</button>
+      </div>
+
+      ${renderAssistantStatsHtml(state.counts)}
+      <div class="ticket-list">${cardsHtml}</div>
+    `;
+
+    document.getElementById("refresh-btn").addEventListener("click", loadAndRenderDashboard);
+
+    // Wire photo input (capture="environment")
+    dashboardRoot.querySelectorAll("[data-photo-input]").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const ticketId = Number(input.getAttribute("data-photo-input"));
+        const file = input.files && input.files[0];
+        if (!file) return;
+
+        const draft = getDraft(ticketId);
+        if (draft.previewUrl && draft.previewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(draft.previewUrl);
+        }
+        draft.file = file;
+        draft.previewUrl = URL.createObjectURL(file);
+        renderAssistantDashboard();
+
+        // Automatically capture GPS + timestamp alongside photo if not captured yet
+        if (!draft.gps) {
+          const ticket = state.tickets.find((item) => item.id === ticketId);
+          draft.gps = await requestGpsWithNepalFallback(ticket ? ticket.location : "");
+          if (state.user && state.user.role === "assistant") {
+            renderAssistantDashboard();
+          }
+        } else {
+          draft.gps.captured_at = new Date().toISOString();
+          renderAssistantDashboard();
+        }
+      });
+    });
+
+    // Wire GPS capture / refresh
+    dashboardRoot.querySelectorAll("[data-gps-btn]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const ticketId = Number(btn.getAttribute("data-gps-btn"));
+        const loc = btn.getAttribute("data-ticket-location") || "";
+        btn.disabled = true;
+        btn.textContent = "Locating...";
+        const gps = await requestGpsWithNepalFallback(loc);
+        const draft = getDraft(ticketId);
+        draft.gps = gps;
+        showToast(
+          gps.gps_source === "browser" ? "Live GPS Captured" : "Nepal Fallback GPS Used",
+          `${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}${
+            gps.label ? ` (${gps.label})` : ""
+          }`
+        );
+        renderAssistantDashboard();
+      });
+    });
+
+    // Wire Step 1 upload
+    dashboardRoot.querySelectorAll("[data-save-proof]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const ticketId = Number(btn.getAttribute("data-save-proof"));
+        const loc = btn.getAttribute("data-ticket-location") || "";
+        const draft = getDraft(ticketId);
+        if (!draft.file) {
+          showToast("Photo Required", "Please capture a live field photo first.", "error");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Saving proof...";
+        try {
+          if (!draft.gps) {
+            draft.gps = await requestGpsWithNepalFallback(loc);
+          }
+          const formData = new FormData();
+          formData.append("photo", draft.file);
+          formData.append("latitude", String(draft.gps.latitude));
+          formData.append("longitude", String(draft.gps.longitude));
+          if (draft.gps.accuracy_m !== null && draft.gps.accuracy_m !== undefined) {
+            formData.append("accuracy_m", String(draft.gps.accuracy_m));
+          }
+          formData.append("gps_source", draft.gps.gps_source || "browser");
+          formData.append("captured_at", draft.gps.captured_at || new Date().toISOString());
+
+          const res = await apiFetch(`/api/tickets/${ticketId}/proof`, {
+            method: "POST",
+            body: formData,
+          });
+
+          if (draft.previewUrl && draft.previewUrl.startsWith("blob:")) {
+            URL.revokeObjectURL(draft.previewUrl);
+          }
+          draft.file = null;
+          draft.previewUrl = null;
+          draft.gps = null;
+
+          const idx = state.tickets.findIndex((item) => item.id === ticketId);
+          if (idx !== -1) state.tickets[idx] = res.ticket;
+          showToast("Proof Saved", res.message);
+          renderAssistantDashboard();
+        } catch (err) {
+          showToast("Upload Failed", err.message, "error");
+          btn.disabled = false;
+          btn.textContent = "Save Photo & GPS Proof";
+        }
+      });
+    });
+
+    // Wire Step 2 Send 4-Digit OTP
+    dashboardRoot.querySelectorAll("[data-send-otp]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const ticketId = Number(btn.getAttribute("data-send-otp"));
+        btn.disabled = true;
+        btn.textContent = "Sending SMS...";
+        try {
+          const res = await apiFetch(`/api/tickets/${ticketId}/send-otp`, {
+            method: "POST",
+          });
+          const draft = getDraft(ticketId);
+          draft.demoOtp = res.demo_otp;
+          draft.smsPreview = res.sms_preview;
+
+          const idx = state.tickets.findIndex((item) => item.id === ticketId);
+          if (idx !== -1) state.tickets[idx] = res.ticket;
+
+          console.info(`[KisanLine Simulated SMS -> ${res.farmer_phone}] ${res.sms_preview}`);
+          showToast(
+            `Simulated SMS to ${res.farmer_phone}`,
+            `Demo OTP Code: ${res.demo_otp} (Read aloud from farmer's basic phone)`,
+            "sms",
+            12000
+          );
+          renderAssistantDashboard();
+        } catch (err) {
+          showToast("SMS Failed", err.message, "error");
+          btn.disabled = false;
+          btn.textContent = "Send 4-Digit OTP to Farmer";
+        }
+      });
+    });
+
+    // Wire Step 2 Verify OTP
+    dashboardRoot.querySelectorAll(".otp-verify-form").forEach((form) => {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const ticketId = Number(form.getAttribute("data-verify-ticket"));
+        const otpInput = form.elements.otp_code;
+        const otpCode = otpInput.value.replace(/\D/g, "").trim();
+        const errSpan = dashboardRoot.querySelector(`[data-otp-error="${ticketId}"]`);
+        const btn = form.querySelector('button[type="submit"]');
+
+        if (errSpan) errSpan.textContent = "";
+        if (!/^\d{4}$/.test(otpCode)) {
+          if (errSpan) errSpan.textContent = "Enter the 4-digit code read aloud by the farmer.";
+          otpInput.focus();
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+        try {
+          const res = await apiFetch(`/api/tickets/${ticketId}/verify-otp`, {
+            method: "POST",
+            body: JSON.stringify({ otp_code: otpCode }),
+          });
+          delete state.drafts[ticketId];
+          showToast("Verified Solved", res.message);
+          await loadAndRenderDashboard();
+        } catch (err) {
+          if (errSpan) errSpan.textContent = err.message || "Invalid OTP code.";
+          btn.disabled = false;
+          btn.textContent = "Verified Solved";
+        }
+      });
+    });
+
+    wirePhotoModalButtons();
+  }
+
   function renderDashboard() {
     if (state.user.role === "operator") {
       renderOperatorDashboard();
@@ -724,13 +1234,7 @@
       renderSupervisorDashboard();
       return;
     }
-    // Field Assistant dashboard placeholder (completed in Step 5)
-    dashboardRoot.innerHTML = `
-      <div class="card">
-        <h2 class="card-title">Local Field Assistant Dashboard</h2>
-        <p class="card-subtitle">Assigned field visits (${state.tickets.length}) — Photo + GPS + 4-digit Farmer OTP verification module loading in Step 5.</p>
-      </div>
-    `;
+    renderAssistantDashboard();
   }
 
   // ---------- Event Wiring ----------
