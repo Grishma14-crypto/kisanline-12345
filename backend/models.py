@@ -5,10 +5,11 @@ import hmac
 import os
 import secrets
 import sqlite3
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "db.sqlite3"
@@ -49,11 +50,19 @@ def verify_secret(value: str, stored_hash: str) -> bool:
     return hmac.compare_digest(candidate, expected_digest)
 
 
-def get_connection() -> sqlite3.Connection:
+@contextmanager
+def get_connection() -> Iterator[sqlite3.Connection]:
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 @dataclass
@@ -493,27 +502,28 @@ def assign_ticket(
     assistant_id: int,
 ) -> Optional[Ticket]:
     now = utc_now_iso()
+    not_found = False
     with get_connection() as conn:
         existing = conn.execute(
             "SELECT status FROM tickets WHERE id = ?", (ticket_id,)
         ).fetchone()
         if not existing:
-            return None
-        if existing["status"] == "VERIFIED_SOLVED":
-            return get_ticket(ticket_id)
-        conn.execute(
-            """
-            UPDATE tickets
-            SET supervisor_id = ?,
-                guidance_note = ?,
-                assigned_assistant_id = ?,
-                status = 'ASSIGNED',
-                updated_at = ?
-            WHERE id = ?
-            """,
-            (supervisor_id, guidance_note.strip(), assistant_id, now, ticket_id),
-        )
-        conn.commit()
+            not_found = True
+        elif existing["status"] != "VERIFIED_SOLVED":
+            conn.execute(
+                """
+                UPDATE tickets
+                SET supervisor_id = ?,
+                    guidance_note = ?,
+                    assigned_assistant_id = ?,
+                    status = 'ASSIGNED',
+                    updated_at = ?
+                WHERE id = ?
+                """,
+                (supervisor_id, guidance_note.strip(), assistant_id, now, ticket_id),
+            )
+    if not_found:
+        return None
     return get_ticket(ticket_id)
 
 
@@ -528,67 +538,71 @@ def upsert_verification_proof(
     captured_at: str,
 ) -> Optional[Ticket]:
     now = utc_now_iso()
+    old_photo = None
+    already_verified = False
     with get_connection() as conn:
         existing = conn.execute(
             "SELECT id, photo_filename, otp_verified FROM verification_proofs WHERE ticket_id = ?",
             (ticket_id,),
         ).fetchone()
         if existing and existing["otp_verified"]:
-            return get_ticket(ticket_id)
-
-        old_photo = existing["photo_filename"] if existing else None
-        if existing:
-            conn.execute(
-                """
-                UPDATE verification_proofs
-                SET assistant_id = ?,
-                    photo_filename = ?,
-                    latitude = ?,
-                    longitude = ?,
-                    accuracy_m = ?,
-                    gps_source = ?,
-                    captured_at = ?,
-                    updated_at = ?
-                WHERE ticket_id = ?
-                """,
-                (
-                    assistant_id,
-                    photo_filename,
-                    latitude,
-                    longitude,
-                    accuracy_m,
-                    gps_source,
-                    captured_at,
-                    now,
-                    ticket_id,
-                ),
-            )
+            already_verified = True
         else:
-            conn.execute(
-                """
-                INSERT INTO verification_proofs (
-                    ticket_id, assistant_id, photo_filename, latitude, longitude,
-                    accuracy_m, gps_source, captured_at, created_at, updated_at
+            old_photo = existing["photo_filename"] if existing else None
+            if existing:
+                conn.execute(
+                    """
+                    UPDATE verification_proofs
+                    SET assistant_id = ?,
+                        photo_filename = ?,
+                        latitude = ?,
+                        longitude = ?,
+                        accuracy_m = ?,
+                        gps_source = ?,
+                        captured_at = ?,
+                        updated_at = ?
+                    WHERE ticket_id = ?
+                    """,
+                    (
+                        assistant_id,
+                        photo_filename,
+                        latitude,
+                        longitude,
+                        accuracy_m,
+                        gps_source,
+                        captured_at,
+                        now,
+                        ticket_id,
+                    ),
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    ticket_id,
-                    assistant_id,
-                    photo_filename,
-                    latitude,
-                    longitude,
-                    accuracy_m,
-                    gps_source,
-                    captured_at,
-                    now,
-                    now,
-                ),
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO verification_proofs (
+                        ticket_id, assistant_id, photo_filename, latitude, longitude,
+                        accuracy_m, gps_source, captured_at, created_at, updated_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        ticket_id,
+                        assistant_id,
+                        photo_filename,
+                        latitude,
+                        longitude,
+                        accuracy_m,
+                        gps_source,
+                        captured_at,
+                        now,
+                        now,
+                    ),
+                )
+            conn.execute(
+                "UPDATE tickets SET updated_at = ? WHERE id = ?", (now, ticket_id)
             )
-        conn.execute(
-            "UPDATE tickets SET updated_at = ? WHERE id = ?", (now, ticket_id)
-        )
-        conn.commit()
+
+    if already_verified:
+        return get_ticket(ticket_id)
 
     # Clean up replaced photo file safely inside uploads dir
     if old_photo and old_photo != photo_filename:
@@ -633,6 +647,7 @@ def generate_and_store_otp(ticket_id: int) -> tuple[str, str]:
 def verify_ticket_otp(ticket_id: int, otp_code: str) -> tuple[bool, str, Optional[Ticket]]:
     now_dt = datetime.now(timezone.utc).replace(microsecond=0)
     now_iso = now_dt.isoformat()
+    already_verified = False
 
     with get_connection() as conn:
         row = conn.execute(
@@ -641,50 +656,51 @@ def verify_ticket_otp(ticket_id: int, otp_code: str) -> tuple[bool, str, Optiona
         if not row:
             return False, "Please capture a field photo and GPS proof first.", None
         if row["otp_verified"]:
-            return True, "Ticket is already verified and solved.", get_ticket(ticket_id)
-        if not row["otp_code_hash"] or not row["otp_expires_at"]:
-            return False, "No OTP has been sent yet. Click 'Send 4-Digit OTP to Farmer' first.", None
-        if row["otp_attempts"] >= MAX_OTP_ATTEMPTS:
-            return False, "Maximum OTP attempts reached. Please resend a new OTP.", None
+            already_verified = True
+        else:
+            if not row["otp_code_hash"] or not row["otp_expires_at"]:
+                return False, "No OTP has been sent yet. Click 'Send 4-Digit OTP to Farmer' first.", None
+            if row["otp_attempts"] >= MAX_OTP_ATTEMPTS:
+                return False, "Maximum OTP attempts reached. Please resend a new OTP.", None
 
-        expires_dt = datetime.fromisoformat(row["otp_expires_at"])
-        if now_dt > expires_dt:
-            return False, "OTP has expired. Please send a new 4-digit code to the farmer.", None
+            expires_dt = datetime.fromisoformat(row["otp_expires_at"])
+            if now_dt > expires_dt:
+                return False, "OTP has expired. Please send a new 4-digit code to the farmer.", None
 
-        if not verify_secret(otp_code.strip(), row["otp_code_hash"]):
-            new_attempts = row["otp_attempts"] + 1
+            if not verify_secret(otp_code.strip(), row["otp_code_hash"]):
+                new_attempts = row["otp_attempts"] + 1
+                conn.execute(
+                    "UPDATE verification_proofs SET otp_attempts = ?, updated_at = ? WHERE ticket_id = ?",
+                    (new_attempts, now_iso, ticket_id),
+                )
+                remaining = MAX_OTP_ATTEMPTS - new_attempts
+                return (
+                    False,
+                    f"Invalid OTP code. {remaining} attempt(s) remaining.",
+                    None,
+                )
+
             conn.execute(
-                "UPDATE verification_proofs SET otp_attempts = ?, updated_at = ? WHERE ticket_id = ?",
-                (new_attempts, now_iso, ticket_id),
+                """
+                UPDATE verification_proofs
+                SET otp_verified = 1,
+                    otp_verified_at = ?,
+                    otp_code_hash = NULL,
+                    updated_at = ?
+                WHERE ticket_id = ?
+                """,
+                (now_iso, now_iso, ticket_id),
             )
-            conn.commit()
-            remaining = MAX_OTP_ATTEMPTS - new_attempts
-            return (
-                False,
-                f"Invalid OTP code. {remaining} attempt(s) remaining.",
-                None,
+            conn.execute(
+                """
+                UPDATE tickets
+                SET status = 'VERIFIED_SOLVED',
+                    updated_at = ?
+                WHERE id = ?
+                """,
+                (now_iso, ticket_id),
             )
 
-        conn.execute(
-            """
-            UPDATE verification_proofs
-            SET otp_verified = 1,
-                otp_verified_at = ?,
-                otp_code_hash = NULL,
-                updated_at = ?
-            WHERE ticket_id = ?
-            """,
-            (now_iso, now_iso, ticket_id),
-        )
-        conn.execute(
-            """
-            UPDATE tickets
-            SET status = 'VERIFIED_SOLVED',
-                updated_at = ?
-            WHERE id = ?
-            """,
-            (now_iso, ticket_id),
-        )
-        conn.commit()
-
+    if already_verified:
+        return True, "Ticket is already verified and solved.", get_ticket(ticket_id)
     return True, "OTP verified. Ticket marked as Verified Solved.", get_ticket(ticket_id)
