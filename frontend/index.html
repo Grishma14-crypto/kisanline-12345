@@ -133,6 +133,21 @@
     </main>
   </div>
 
+  <!-- Photo Preview Lightbox -->
+  <div id="photo-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Field proof photo">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <span id="photo-modal-title" class="modal-title">Field Verification Photo</span>
+        <button type="button" class="modal-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <img id="photo-modal-img" src="" alt="Field verification proof" />
+        <p id="photo-modal-meta" class="modal-meta"></p>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
