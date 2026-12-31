@@ -68,8 +68,8 @@ def get_connection() -> Iterator[sqlite3.Connection]:
 @dataclass
 class User:
     id: int
-    username: str
-    full_name: str
+    name: str
+    email: str
     role: str
     region: str
     created_at: str
@@ -131,15 +131,30 @@ class Ticket:
 def init_db() -> None:
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
     with get_connection() as conn:
+        # Upgrade cleanly if an old username-based demo DB is present
+        cols = [
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(users)").fetchall()
+        ]
+        if cols and "email" not in cols:
+            conn.executescript(
+                """
+                DROP TABLE IF EXISTS verification_proofs;
+                DROP TABLE IF EXISTS tickets;
+                DROP TABLE IF EXISTS sessions;
+                DROP TABLE IF EXISTS users;
+                """
+            )
+
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                email TEXT UNIQUE NOT NULL,
                 password_hash TEXT NOT NULL,
-                full_name TEXT NOT NULL,
                 role TEXT NOT NULL CHECK (role IN ('operator', 'supervisor', 'assistant')),
-                region TEXT NOT NULL,
+                region TEXT NOT NULL DEFAULT 'Nepal',
                 created_at TEXT NOT NULL
             );
 
@@ -194,30 +209,24 @@ def init_db() -> None:
             """
         )
         _seed_demo_data(conn)
-        conn.commit()
 
 
 def _seed_demo_data(conn: sqlite3.Connection) -> None:
     now = utc_now_iso()
-    demo_users = [
-        ("operator", "1234", "Sita Gurung", "operator", "Central Call Desk, Lalitpur"),
-        ("supervisor", "1234", "Dr. Ramesh Adhikari", "supervisor", "Bagmati Agriculture Office"),
-        ("assistant", "1234", "Bikram Tamang", "assistant", "Chitwan & Makwanpur"),
-        ("assistant_kaski", "1234", "Mina Thapa", "assistant", "Kaski & Gandaki"),
-        ("assistant_jhapa", "1234", "Prakash Chaudhary", "assistant", "Jhapa & Koshi"),
-    ]
-
-    for username, password, full_name, role, region in demo_users:
-        existing = conn.execute(
-            "SELECT id FROM users WHERE username = ?", (username,)
-        ).fetchone()
-        if existing is None:
+    user_count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    if user_count == 0:
+        demo_users = [
+            ("Dr. Ramesh Adhikari", "supervisor@kisanline.com", "1234", "supervisor", "Bagmati Agriculture Office"),
+            ("Sita Gurung", "operator@kisanline.com", "1234", "operator", "Central Call Desk, Lalitpur"),
+            ("Bikram Tamang", "assistant@kisanline.com", "1234", "assistant", "Chitwan & Makwanpur"),
+        ]
+        for name, email, password, role, region in demo_users:
             conn.execute(
                 """
-                INSERT INTO users (username, password_hash, full_name, role, region, created_at)
+                INSERT INTO users (name, email, password_hash, role, region, created_at)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (username, hash_secret(password), full_name, role, region, now),
+                (name, email.lower(), hash_secret(password), role, region, now),
             )
 
     ticket_count = conn.execute("SELECT COUNT(*) FROM tickets").fetchone()[0]
@@ -225,13 +234,13 @@ def _seed_demo_data(conn: sqlite3.Connection) -> None:
         return
 
     operator_row = conn.execute(
-        "SELECT id FROM users WHERE username = 'operator'"
+        "SELECT id FROM users WHERE role = 'operator' ORDER BY id ASC LIMIT 1"
     ).fetchone()
     supervisor_row = conn.execute(
-        "SELECT id FROM users WHERE username = 'supervisor'"
+        "SELECT id FROM users WHERE role = 'supervisor' ORDER BY id ASC LIMIT 1"
     ).fetchone()
     assistant_row = conn.execute(
-        "SELECT id FROM users WHERE username = 'assistant'"
+        "SELECT id FROM users WHERE role = 'assistant' ORDER BY id ASC LIMIT 1"
     ).fetchone()
 
     if not operator_row or not supervisor_row or not assistant_row:
@@ -301,8 +310,8 @@ def _seed_demo_data(conn: sqlite3.Connection) -> None:
 def _row_to_user(row: sqlite3.Row) -> User:
     return User(
         id=row["id"],
-        username=row["username"],
-        full_name=row["full_name"],
+        name=row["name"],
+        email=row["email"],
         role=row["role"],
         region=row["region"],
         created_at=row["created_at"],
@@ -333,9 +342,9 @@ def _build_ticket_query(where_clause: str = "") -> str:
     return f"""
         SELECT
             t.*,
-            op.full_name AS operator_name,
-            sup.full_name AS supervisor_name,
-            asst.full_name AS assigned_assistant_name,
+            op.name AS operator_name,
+            sup.name AS supervisor_name,
+            asst.name AS assigned_assistant_name,
             asst.region AS assigned_assistant_region
         FROM tickets t
         LEFT JOIN users op ON t.operator_id = op.id
@@ -373,11 +382,11 @@ def _hydrate_ticket(conn: sqlite3.Connection, row: sqlite3.Row) -> Ticket:
     )
 
 
-def authenticate_user(username: str, password: str) -> Optional[User]:
-    clean_username = username.strip().lower()
+def authenticate_user(email: str, password: str) -> Optional[User]:
+    clean_email = email.strip().lower()
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT * FROM users WHERE username = ?", (clean_username,)
+            "SELECT * FROM users WHERE email = ?", (clean_email,)
         ).fetchone()
         if not row or not verify_secret(password, row["password_hash"]):
             return None
@@ -415,6 +424,12 @@ def get_user_by_token(token: str) -> Optional[User]:
         return _row_to_user(row) if row else None
 
 
+def list_users() -> list[User]:
+    with get_connection() as conn:
+        rows = conn.execute("SELECT * FROM users ORDER BY role ASC, id ASC").fetchall()
+        return [_row_to_user(r) for r in rows]
+
+
 def list_assistants() -> list[User]:
     with get_connection() as conn:
         rows = conn.execute(
@@ -427,6 +442,37 @@ def get_user_by_id(user_id: int) -> Optional[User]:
     with get_connection() as conn:
         row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
         return _row_to_user(row) if row else None
+
+
+def get_user_by_email(email: str) -> Optional[User]:
+    clean_email = email.strip().lower()
+    with get_connection() as conn:
+        row = conn.execute("SELECT * FROM users WHERE email = ?", (clean_email,)).fetchone()
+        return _row_to_user(row) if row else None
+
+
+def create_user(
+    name: str,
+    email: str,
+    password: str,
+    role: str,
+    region: str = "Nepal",
+) -> User:
+    clean_email = email.strip().lower()
+    clean_region = region.strip() or "Nepal"
+    now = utc_now_iso()
+    with get_connection() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO users (name, email, password_hash, role, region, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (name.strip(), clean_email, hash_secret(password), role, clean_region, now),
+        )
+        user_id = int(cur.lastrowid)
+    user = get_user_by_id(user_id)
+    assert user is not None
+    return user
 
 
 def list_tickets(

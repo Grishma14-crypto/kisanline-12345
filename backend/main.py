@@ -22,14 +22,17 @@ from models import (
     authenticate_user,
     create_session,
     create_ticket,
+    create_user,
     delete_session,
     generate_and_store_otp,
     get_ticket,
+    get_user_by_email,
     get_user_by_id,
     get_user_by_token,
     init_db,
     list_assistants,
     list_tickets,
+    list_users,
     upsert_verification_proof,
     utc_now_iso,
     verify_ticket_otp,
@@ -80,9 +83,20 @@ app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 # ---------- Pydantic Schemas ----------
 
 
+EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
 class LoginRequest(BaseModel):
-    username: str = Field(..., min_length=1, max_length=64)
+    email: str = Field(..., min_length=3, max_length=160)
     password: str = Field(..., min_length=1, max_length=128)
+
+
+class UserCreateRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=160)
+    password: str = Field(..., min_length=4, max_length=128)
+    role: str = Field(..., pattern=r"^(operator|assistant)$")
+    region: Optional[str] = Field(default="Nepal", max_length=120)
 
 
 class TicketCreateRequest(BaseModel):
@@ -151,11 +165,17 @@ def health_check():
 
 @app.post("/api/auth/login")
 def login(payload: LoginRequest):
-    user = authenticate_user(payload.username, payload.password)
+    email = payload.email.strip().lower()
+    if not EMAIL_REGEX.match(email):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please enter a valid email address.",
+        )
+    user = authenticate_user(email, payload.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password.",
+            detail="Invalid email or password.",
         )
     token = create_session(user.id)
     return {"token": token, "user": user.to_dict()}
@@ -172,6 +192,48 @@ def logout(authorization: Optional[str] = Header(default=None)):
 @app.get("/api/auth/me")
 def me(user: User = Depends(get_current_user)):
     return {"user": user.to_dict()}
+
+
+@app.get("/api/users")
+def get_users(user: User = Depends(require_role("supervisor"))):
+    return {"users": [u.to_dict() for u in list_users()]}
+
+
+@app.post("/api/users", status_code=status.HTTP_201_CREATED)
+def create_team_member(
+    payload: UserCreateRequest,
+    user: User = Depends(require_role("supervisor")),
+):
+    clean_email = payload.email.strip().lower()
+    if not EMAIL_REGEX.match(clean_email):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please enter a valid Gmail address.",
+        )
+    if get_user_by_email(clean_email):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        )
+
+    created = create_user(
+        name=payload.name,
+        email=clean_email,
+        password=payload.password,
+        role=payload.role,
+        region=payload.region or "Nepal",
+    )
+    logger.info(
+        "New %s account %s created by supervisor %s",
+        created.role,
+        created.email,
+        user.email,
+    )
+    role_text = "Call Operator" if created.role == "operator" else "Field Assistant"
+    return {
+        "user": created.to_dict(),
+        "message": f"Added {created.name} as {role_text} ({created.email}).",
+    }
 
 
 @app.get("/api/users/assistants")
@@ -233,7 +295,7 @@ def create_new_ticket(
         problem_description=payload.problem_description,
         operator_id=user.id,
     )
-    logger.info("New ticket %s logged by operator %s", ticket.ticket_code, user.username)
+    logger.info("New ticket %s logged by operator %s", ticket.ticket_code, user.email)
     return {"ticket": ticket.to_dict(), "message": f"Ticket {ticket.ticket_code} sent to Supervisor."}
 
 
@@ -262,12 +324,12 @@ def assign_ticket_to_assistant(
     logger.info(
         "Ticket %s assigned to %s by supervisor %s",
         updated.ticket_code,
-        assistant.username,
-        user.username,
+        assistant.email,
+        user.email,
     )
     return {
         "ticket": updated.to_dict(),
-        "message": f"Assigned {updated.ticket_code} to {assistant.full_name}.",
+        "message": f"Assigned {updated.ticket_code} to {assistant.name}.",
     }
 
 

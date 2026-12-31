@@ -35,6 +35,7 @@
     tickets: [],
     counts: { total: 0, open: 0, assigned: 0, verified_solved: 0 },
     assistants: [],
+    teamMembers: [],
     supervisorFilter: "ALL",
     drafts: {}, // ticketId -> { file, previewUrl, gps, smsPreview, demoOtp }
   };
@@ -120,7 +121,7 @@
   const loginView = document.getElementById("login-view");
   const appShell = document.getElementById("app-shell");
   const loginForm = document.getElementById("login-form");
-  const loginUsername = document.getElementById("login-username");
+  const loginEmail = document.getElementById("login-email");
   const loginPassword = document.getElementById("login-password");
   const loginError = document.getElementById("login-error");
   const loginSubmit = document.getElementById("login-submit");
@@ -283,6 +284,7 @@
     state.user = null;
     state.tickets = [];
     state.assistants = [];
+    state.teamMembers = [];
     state.drafts = {};
     state.counts = { total: 0, open: 0, assigned: 0, verified_solved: 0 };
     localStorage.removeItem(STORAGE_TOKEN_KEY);
@@ -300,17 +302,17 @@
     loginError.classList.remove("hidden");
   }
 
-  async function performLogin(username, password) {
+  async function performLogin(email, password) {
     showLoginError("");
     loginSubmit.disabled = true;
     loginSubmit.textContent = "Signing in...";
     try {
       const data = await apiFetch("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ email, password }),
       });
       saveSession(data.token, data.user);
-      showToast("Signed In", `Welcome, ${data.user.full_name} (${roleLabel(data.user.role)}).`);
+      showToast("Signed In", `Welcome, ${data.user.name} (${roleLabel(data.user.role)}).`);
       renderAuthView();
     } catch (err) {
       showLoginError(err.message || "Unable to sign in. Check server connection.");
@@ -335,7 +337,7 @@
   }
 
   function renderAuthView() {
-    if (!state.token || !state.user) {
+    if (!state.token || !state.user || !state.user.email) {
       appShell.classList.add("hidden");
       loginView.classList.remove("hidden");
       return;
@@ -344,8 +346,8 @@
     loginView.classList.add("hidden");
     appShell.classList.remove("hidden");
     roleBadge.textContent = roleLabel(state.user.role);
-    userDisplayName.textContent = state.user.full_name;
-    userDisplayRegion.textContent = state.user.region;
+    userDisplayName.textContent = state.user.name;
+    userDisplayRegion.textContent = state.user.email;
     loadAndRenderDashboard();
   }
 
@@ -357,12 +359,16 @@
       const requests = [apiFetch("/api/tickets")];
       if (state.user.role === "supervisor") {
         requests.push(apiFetch("/api/users/assistants"));
+        requests.push(apiFetch("/api/users"));
       }
-      const [ticketData, assistantData] = await Promise.all(requests);
+      const [ticketData, assistantData, usersData] = await Promise.all(requests);
       state.tickets = ticketData.tickets || [];
       state.counts = ticketData.counts || { total: 0, open: 0, assigned: 0, verified_solved: 0 };
       if (assistantData) {
         state.assistants = assistantData.assistants || [];
+      }
+      if (usersData) {
+        state.teamMembers = usersData.users || [];
       }
       renderDashboard();
     } catch (err) {
@@ -605,7 +611,7 @@
         (a) =>
           `<option value="${a.id}" ${
             ticket.assigned_assistant_id === a.id ? "selected" : ""
-          }>${escapeHtml(a.full_name)} (${escapeHtml(a.region)})</option>`
+          }>${escapeHtml(a.name)} (${escapeHtml(a.region)})</option>`
       )
       .join("");
 
@@ -635,6 +641,101 @@
           </button>
         </div>
       </form>
+    `;
+  }
+
+  function renderManageTeamHtml() {
+    const staffRows = state.teamMembers.length
+      ? state.teamMembers
+          .map(
+            (m) => `
+          <tr>
+            <td>
+              <strong>${escapeHtml(m.name)}</strong>
+              <span class="cell-sub">${escapeHtml(m.region || "Nepal")}</span>
+            </td>
+            <td><code>${escapeHtml(m.email)}</code></td>
+            <td>
+              <span class="role-tag role-tag-${escapeHtml(m.role)}">${escapeHtml(roleLabel(m.role))}</span>
+            </td>
+            <td class="cell-sub">${escapeHtml(formatTimestamp(m.created_at))}</td>
+          </tr>
+        `
+          )
+          .join("")
+      : `<tr><td colspan="4" style="text-align:center;color:#64748B;padding:20px;">No team members found.</td></tr>`;
+
+    return `
+      <section id="manage-team-section" class="team-section">
+        <div class="page-header">
+          <div>
+            <h2>Manage Team</h2>
+            <p>Assign new Call Operators or Local Field Assistants by Gmail, password, and role.</p>
+          </div>
+        </div>
+
+        <div class="team-grid">
+          <div class="card">
+            <h3 class="card-title">Add Staff Member</h3>
+            <p class="card-subtitle">They can immediately sign in with this Gmail and password.</p>
+
+            <form id="create-user-form" class="form-stack">
+              <div class="field-group">
+                <label for="staff-name">Full Name</label>
+                <input id="staff-name" name="name" type="text" placeholder="e.g. Mina Thapa" required minlength="2" />
+              </div>
+
+              <div class="field-group">
+                <label for="staff-email">Email (Gmail)</label>
+                <input id="staff-email" name="email" type="email" placeholder="e.g. mina.thapa@gmail.com" required />
+              </div>
+
+              <div class="field-group">
+                <label for="staff-password">Password</label>
+                <input id="staff-password" name="password" type="password" placeholder="Minimum 4 characters" required minlength="4" />
+              </div>
+
+              <div class="field-group">
+                <label for="staff-role">Assigned Role</label>
+                <select id="staff-role" name="role" required>
+                  <option value="assistant">Local Field Assistant</option>
+                  <option value="operator">Call Operator</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label for="staff-region">District / Region <span class="field-hint">(optional)</span></label>
+                <input id="staff-region" name="region" type="text" placeholder="e.g. Kaski & Gandaki" />
+              </div>
+
+              <div id="team-form-error" class="alert alert-error hidden" role="alert"></div>
+
+              <button id="create-user-btn" type="submit" class="btn btn-primary btn-block">
+                Create Account
+              </button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Assigned Staff (${state.teamMembers.length})</h3>
+            <p class="card-subtitle">Active accounts authorized to access KisanLine 12345.</p>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Gmail</th>
+                    <th>Role</th>
+                    <th>Added</th>
+                  </tr>
+                </thead>
+                <tbody>${staffRows}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
     `;
   }
 
@@ -721,7 +822,10 @@
           <h2>Supervisor Dispatch Board</h2>
           <p>Review incoming farmer tickets, add concise guidance notes, assign Field Assistants, and verify field proof.</p>
         </div>
-        <button id="refresh-btn" type="button" class="btn btn-outline btn-sm">Refresh Live Status</button>
+        <div class="header-actions">
+          <a href="#manage-team-section" class="btn btn-outline btn-sm">Manage Team</a>
+          <button id="refresh-btn" type="button" class="btn btn-outline btn-sm">Refresh Live Status</button>
+        </div>
       </div>
 
       ${renderStatsHtml(state.counts)}
@@ -744,6 +848,8 @@
       </div>
 
       <div class="ticket-list">${cardsHtml}</div>
+
+      ${renderManageTeamHtml()}
     `;
 
     document.getElementById("refresh-btn").addEventListener("click", loadAndRenderDashboard);
@@ -783,6 +889,44 @@
         }
       });
     });
+
+    const createUserForm = document.getElementById("create-user-form");
+    const teamFormError = document.getElementById("team-form-error");
+    const createUserBtn = document.getElementById("create-user-btn");
+    if (createUserForm) {
+      createUserForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        teamFormError.classList.add("hidden");
+        const payload = {
+          name: createUserForm.elements.name.value.trim(),
+          email: createUserForm.elements.email.value.trim().toLowerCase(),
+          password: createUserForm.elements.password.value,
+          role: createUserForm.elements.role.value,
+          region: createUserForm.elements.region.value.trim() || "Nepal",
+        };
+        if (!payload.name || !payload.email || payload.password.length < 4) {
+          teamFormError.textContent = "Enter name, valid Gmail, and a password (min 4 characters).";
+          teamFormError.classList.remove("hidden");
+          return;
+        }
+        createUserBtn.disabled = true;
+        createUserBtn.textContent = "Creating...";
+        try {
+          const res = await apiFetch("/api/users", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          showToast("Team Member Added", res.message);
+          createUserForm.reset();
+          await loadAndRenderDashboard();
+        } catch (err) {
+          teamFormError.textContent = err.message || "Could not create user account.";
+          teamFormError.classList.remove("hidden");
+          createUserBtn.disabled = false;
+          createUserBtn.textContent = "Create Account";
+        }
+      });
+    }
 
     wirePhotoModalButtons();
   }
@@ -1222,6 +1366,44 @@
       });
     });
 
+    const createUserForm = document.getElementById("create-user-form");
+    const teamFormError = document.getElementById("team-form-error");
+    const createUserBtn = document.getElementById("create-user-btn");
+    if (createUserForm) {
+      createUserForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        teamFormError.classList.add("hidden");
+        const payload = {
+          name: createUserForm.elements.name.value.trim(),
+          email: createUserForm.elements.email.value.trim().toLowerCase(),
+          password: createUserForm.elements.password.value,
+          role: createUserForm.elements.role.value,
+          region: createUserForm.elements.region.value.trim() || "Nepal",
+        };
+        if (!payload.name || !payload.email || payload.password.length < 4) {
+          teamFormError.textContent = "Enter name, valid Gmail, and a password (min 4 characters).";
+          teamFormError.classList.remove("hidden");
+          return;
+        }
+        createUserBtn.disabled = true;
+        createUserBtn.textContent = "Creating...";
+        try {
+          const res = await apiFetch("/api/users", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          showToast("Team Member Added", res.message);
+          createUserForm.reset();
+          await loadAndRenderDashboard();
+        } catch (err) {
+          teamFormError.textContent = err.message || "Could not create user account.";
+          teamFormError.classList.remove("hidden");
+          createUserBtn.disabled = false;
+          createUserBtn.textContent = "Create Account";
+        }
+      });
+    }
+
     wirePhotoModalButtons();
   }
 
@@ -1240,23 +1422,13 @@
   // ---------- Event Wiring ----------
   loginForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const username = loginUsername.value.trim();
+    const email = loginEmail.value.trim();
     const password = loginPassword.value;
-    if (!username || !password) {
-      showLoginError("Please enter both username and password.");
+    if (!email || !password) {
+      showLoginError("Please enter both your email and password.");
       return;
     }
-    performLogin(username, password);
-  });
-
-  document.querySelectorAll("[data-demo-user]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const user = button.getAttribute("data-demo-user");
-      const pass = button.getAttribute("data-demo-pass");
-      loginUsername.value = user;
-      loginPassword.value = pass;
-      performLogin(user, pass);
-    });
+    performLogin(email, password);
   });
 
   signOutBtn.addEventListener("click", performLogout);
@@ -1283,8 +1455,8 @@
       state.user = data.user;
       localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data.user));
       roleBadge.textContent = roleLabel(data.user.role);
-      userDisplayName.textContent = data.user.full_name;
-      userDisplayRegion.textContent = data.user.region;
+      userDisplayName.textContent = data.user.name;
+      userDisplayRegion.textContent = data.user.email;
     } catch {
       // apiFetch already clears session on 401
     }

@@ -20,13 +20,15 @@ kisanline-12345/
 
 ## Demo Credentials
 
-| Role | Username | Password | Responsibilities |
-| --- | --- | --- | --- |
-| Call Operator | `operator` | `1234` | Answer 12345 calls, log farmer details & problem, dispatch ticket to Supervisor |
-| Supervisor | `supervisor` | `1234` | Review incoming tickets, write guidance note, assign Local Field Assistant, verify proof |
-| Local Field Assistant | `assistant` | `1234` | Visit farmer, capture live photo + GPS + timestamp, send & verify 4-digit farmer OTP |
+Sign in with **Email + Password** only (no role selector on the login page). The backend routes each user straight to their assigned role dashboard.
 
-> Extra sample field assistants (`assistant_chitwan`, `assistant_kaski`, password `1234`) are also seeded so supervisors can assign visits across Nepal districts.
+| Role | Email | Password | Responsibilities |
+| --- | --- | --- | --- |
+| Supervisor | `supervisor@kisanline.com` | `1234` | Review incoming tickets, write guidance note, assign Field Assistants, verify proof, and add staff in **Manage Team** |
+| Call Operator | `operator@kisanline.com` | `1234` | Answer 12345 calls, log farmer details & problem, dispatch ticket to Supervisor |
+| Local Field Assistant | `assistant@kisanline.com` | `1234` | Visit farmer, capture live photo + GPS + timestamp, send & verify 4-digit farmer OTP |
+
+> Supervisors can create additional Call Operators and Local Field Assistants directly from the **Manage Team** section (`POST /api/users`).
 
 ## Quick Setup
 
