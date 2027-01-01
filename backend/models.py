@@ -475,6 +475,38 @@ def create_user(
     return user
 
 
+def delete_user(user_id: int) -> tuple[bool, int, str]:
+    """Delete a staff account if no tickets or proofs reference it."""
+    with get_connection() as conn:
+        target = conn.execute(
+            "SELECT id, name, email, role FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+        if not target:
+            return False, 404, "Staff account not found."
+
+        linked_tickets = conn.execute(
+            """
+            SELECT COUNT(*) FROM tickets
+            WHERE operator_id = ? OR supervisor_id = ? OR assigned_assistant_id = ?
+            """,
+            (user_id, user_id, user_id),
+        ).fetchone()[0]
+        linked_proofs = conn.execute(
+            "SELECT COUNT(*) FROM verification_proofs WHERE assistant_id = ?",
+            (user_id,),
+        ).fetchone()[0]
+
+        if linked_tickets > 0 or linked_proofs > 0:
+            return (
+                False,
+                409,
+                f"Cannot remove {target['name']}: linked to existing ticket or verification records.",
+            )
+
+        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        return True, 200, f"Removed {target['name']} ({target['email']})."
+
+
 def list_tickets(
     assigned_assistant_id: Optional[int] = None,
     status: Optional[str] = None,

@@ -24,11 +24,11 @@ Sign in with **Email + Password** only (no role selector on the login page). The
 
 | Role | Email | Password | Responsibilities |
 | --- | --- | --- | --- |
-| Supervisor | `supervisor@kisanline.com` | `1234` | Review incoming tickets, write guidance note, assign Field Assistants, verify proof, and add staff in **Manage Team** |
+| Supervisor | `supervisor@kisanline.com` | `1234` | Review incoming tickets, write guidance note, assign Field Assistants, verify proof, and add/remove staff in **Manage Staff** |
 | Call Operator | `operator@kisanline.com` | `1234` | Answer 12345 calls, log farmer details & problem, dispatch ticket to Supervisor |
 | Local Field Assistant | `assistant@kisanline.com` | `1234` | Visit farmer, capture live photo + GPS + timestamp, send & verify 4-digit farmer OTP |
 
-> Supervisors can create additional Call Operators and Local Field Assistants directly from the **Manage Team** section (`POST /api/users`).
+> Supervisors can assign or revoke Call Operator and Local Field Assistant accounts directly from **Manage Staff** (`GET/POST /api/users`, `DELETE /api/users/{user_id}`).
 
 ## Quick Setup
 

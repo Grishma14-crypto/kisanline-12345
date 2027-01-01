@@ -22,12 +22,49 @@
     "Dhangadhi-5, Kailali",
   ];
 
+  const VALID_ROLES = new Set(["operator", "supervisor", "assistant"]);
+
+  function readStorage(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Ignore storage failures (e.g. restricted browsing mode)
+    }
+  }
+
+  function removeStorage(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Ignore storage failures
+    }
+  }
+
+  function isValidUser(user) {
+    return Boolean(
+      user &&
+        typeof user === "object" &&
+        typeof user.email === "string" &&
+        user.email.trim().length > 0 &&
+        VALID_ROLES.has(user.role)
+    );
+  }
+
   const state = {
-    token: localStorage.getItem(STORAGE_TOKEN_KEY) || null,
+    token: readStorage(STORAGE_TOKEN_KEY) || null,
     user: (() => {
       try {
-        const raw = localStorage.getItem(STORAGE_USER_KEY);
-        return raw ? JSON.parse(raw) : null;
+        const raw = readStorage(STORAGE_USER_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return isValidUser(parsed) ? parsed : null;
       } catch {
         return null;
       }
@@ -270,8 +307,8 @@
   function saveSession(token, user) {
     state.token = token;
     state.user = user;
-    localStorage.setItem(STORAGE_TOKEN_KEY, token);
-    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
+    writeStorage(STORAGE_TOKEN_KEY, token);
+    writeStorage(STORAGE_USER_KEY, JSON.stringify(user));
   }
 
   function clearSession() {
@@ -287,8 +324,8 @@
     state.teamMembers = [];
     state.drafts = {};
     state.counts = { total: 0, open: 0, assigned: 0, verified_solved: 0 };
-    localStorage.removeItem(STORAGE_TOKEN_KEY);
-    localStorage.removeItem(STORAGE_USER_KEY);
+    removeStorage(STORAGE_TOKEN_KEY);
+    removeStorage(STORAGE_USER_KEY);
   }
 
   // ---------- Auth Flow ----------
@@ -337,7 +374,8 @@
   }
 
   function renderAuthView() {
-    if (!state.token || !state.user || !state.user.email) {
+    if (!state.token || !isValidUser(state.user)) {
+      clearSession();
       appShell.classList.add("hidden");
       loginView.classList.remove("hidden");
       return;
@@ -647,8 +685,9 @@
   function renderManageTeamHtml() {
     const staffRows = state.teamMembers.length
       ? state.teamMembers
-          .map(
-            (m) => `
+          .map((m) => {
+            const isSelf = state.user && m.id === state.user.id;
+            return `
           <tr>
             <td>
               <strong>${escapeHtml(m.name)}</strong>
@@ -659,25 +698,38 @@
               <span class="role-tag role-tag-${escapeHtml(m.role)}">${escapeHtml(roleLabel(m.role))}</span>
             </td>
             <td class="cell-sub">${escapeHtml(formatTimestamp(m.created_at))}</td>
+            <td>
+              ${
+                isSelf
+                  ? `<span class="cell-sub">Current</span>`
+                  : `<button
+                      type="button"
+                      class="btn btn-danger-outline"
+                      data-remove-user="${m.id}"
+                      data-remove-user-name="${escapeHtml(m.name)}"
+                      data-remove-user-email="${escapeHtml(m.email)}"
+                    >Remove</button>`
+              }
+            </td>
           </tr>
-        `
-          )
+        `;
+          })
           .join("")
-      : `<tr><td colspan="4" style="text-align:center;color:#64748B;padding:20px;">No team members found.</td></tr>`;
+      : `<tr><td colspan="5" style="text-align:center;color:#64748B;padding:20px;">No staff accounts found.</td></tr>`;
 
     return `
-      <section id="manage-team-section" class="team-section">
+      <section id="manage-staff-section" class="team-section">
         <div class="page-header">
           <div>
-            <h2>Manage Team</h2>
-            <p>Assign new Call Operators or Local Field Assistants by Gmail, password, and role.</p>
+            <h2>Manage Staff</h2>
+            <p>Assign Call Operator or Local Field Assistant access by Gmail, or remove accounts when needed.</p>
           </div>
         </div>
 
         <div class="team-grid">
           <div class="card">
-            <h3 class="card-title">Add Staff Member</h3>
-            <p class="card-subtitle">They can immediately sign in with this Gmail and password.</p>
+            <h3 class="card-title">Assign New Staff Role</h3>
+            <p class="card-subtitle">They can immediately sign in with this Gmail and temporary password.</p>
 
             <form id="create-user-form" class="form-stack">
               <div class="field-group">
@@ -686,17 +738,17 @@
               </div>
 
               <div class="field-group">
-                <label for="staff-email">Email (Gmail)</label>
+                <label for="staff-email">Gmail</label>
                 <input id="staff-email" name="email" type="email" placeholder="e.g. mina.thapa@gmail.com" required />
               </div>
 
               <div class="field-group">
-                <label for="staff-password">Password</label>
+                <label for="staff-password">Temporary Password</label>
                 <input id="staff-password" name="password" type="password" placeholder="Minimum 4 characters" required minlength="4" />
               </div>
 
               <div class="field-group">
-                <label for="staff-role">Assigned Role</label>
+                <label for="staff-role">Role</label>
                 <select id="staff-role" name="role" required>
                   <option value="assistant">Local Field Assistant</option>
                   <option value="operator">Call Operator</option>
@@ -711,7 +763,7 @@
               <div id="team-form-error" class="alert alert-error hidden" role="alert"></div>
 
               <button id="create-user-btn" type="submit" class="btn btn-primary btn-block">
-                Create Account
+                Assign Role
               </button>
             </form>
           </div>
@@ -728,6 +780,7 @@
                     <th>Gmail</th>
                     <th>Role</th>
                     <th>Added</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>${staffRows}</tbody>
@@ -823,7 +876,7 @@
           <p>Review incoming farmer tickets, add concise guidance notes, assign Field Assistants, and verify field proof.</p>
         </div>
         <div class="header-actions">
-          <a href="#manage-team-section" class="btn btn-outline btn-sm">Manage Team</a>
+          <a href="#manage-staff-section" class="btn btn-outline btn-sm">Manage Staff</a>
           <button id="refresh-btn" type="button" class="btn btn-outline btn-sm">Refresh Live Status</button>
         </div>
       </div>
@@ -910,23 +963,49 @@
           return;
         }
         createUserBtn.disabled = true;
-        createUserBtn.textContent = "Creating...";
+        createUserBtn.textContent = "Assigning...";
         try {
           const res = await apiFetch("/api/users", {
             method: "POST",
             body: JSON.stringify(payload),
           });
-          showToast("Team Member Added", res.message);
+          showToast("Role Assigned", res.message);
           createUserForm.reset();
           await loadAndRenderDashboard();
         } catch (err) {
           teamFormError.textContent = err.message || "Could not create user account.";
           teamFormError.classList.remove("hidden");
           createUserBtn.disabled = false;
-          createUserBtn.textContent = "Create Account";
+          createUserBtn.textContent = "Assign Role";
         }
       });
     }
+
+    dashboardRoot.querySelectorAll("[data-remove-user]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const userId = btn.getAttribute("data-remove-user");
+        const name = btn.getAttribute("data-remove-user-name") || "this user";
+        const email = btn.getAttribute("data-remove-user-email") || "";
+        const confirmed = window.confirm(
+          `Remove ${name} (${email}) and revoke their access to KisanLine 12345?`
+        );
+        if (!confirmed) return;
+
+        btn.disabled = true;
+        btn.textContent = "Removing...";
+        try {
+          const res = await apiFetch(`/api/users/${userId}`, {
+            method: "DELETE",
+          });
+          showToast("Access Revoked", res.message);
+          await loadAndRenderDashboard();
+        } catch (err) {
+          showToast("Cannot Remove Staff", err.message, "error", 6500);
+          btn.disabled = false;
+          btn.textContent = "Remove";
+        }
+      });
+    });
 
     wirePhotoModalButtons();
   }
@@ -1366,44 +1445,6 @@
       });
     });
 
-    const createUserForm = document.getElementById("create-user-form");
-    const teamFormError = document.getElementById("team-form-error");
-    const createUserBtn = document.getElementById("create-user-btn");
-    if (createUserForm) {
-      createUserForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        teamFormError.classList.add("hidden");
-        const payload = {
-          name: createUserForm.elements.name.value.trim(),
-          email: createUserForm.elements.email.value.trim().toLowerCase(),
-          password: createUserForm.elements.password.value,
-          role: createUserForm.elements.role.value,
-          region: createUserForm.elements.region.value.trim() || "Nepal",
-        };
-        if (!payload.name || !payload.email || payload.password.length < 4) {
-          teamFormError.textContent = "Enter name, valid Gmail, and a password (min 4 characters).";
-          teamFormError.classList.remove("hidden");
-          return;
-        }
-        createUserBtn.disabled = true;
-        createUserBtn.textContent = "Creating...";
-        try {
-          const res = await apiFetch("/api/users", {
-            method: "POST",
-            body: JSON.stringify(payload),
-          });
-          showToast("Team Member Added", res.message);
-          createUserForm.reset();
-          await loadAndRenderDashboard();
-        } catch (err) {
-          teamFormError.textContent = err.message || "Could not create user account.";
-          teamFormError.classList.remove("hidden");
-          createUserBtn.disabled = false;
-          createUserBtn.textContent = "Create Account";
-        }
-      });
-    }
-
     wirePhotoModalButtons();
   }
 
@@ -1445,20 +1486,23 @@
 
   // ---------- Initial Session Check ----------
   async function bootstrap() {
-    if (!state.token || !state.user) {
+    if (!state.token || !isValidUser(state.user)) {
+      clearSession();
       renderAuthView();
       return;
     }
-    renderAuthView();
     try {
       const data = await apiFetch("/api/auth/me");
-      state.user = data.user;
-      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data.user));
-      roleBadge.textContent = roleLabel(data.user.role);
-      userDisplayName.textContent = data.user.name;
-      userDisplayRegion.textContent = data.user.email;
+      if (!isValidUser(data.user)) {
+        clearSession();
+        renderAuthView();
+        return;
+      }
+      saveSession(state.token, data.user);
+      renderAuthView();
     } catch {
-      // apiFetch already clears session on 401
+      clearSession();
+      renderAuthView();
     }
   }
 

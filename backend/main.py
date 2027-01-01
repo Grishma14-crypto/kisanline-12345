@@ -24,6 +24,7 @@ from models import (
     create_ticket,
     create_user,
     delete_session,
+    delete_user,
     generate_and_store_otp,
     get_ticket,
     get_user_by_email,
@@ -239,6 +240,25 @@ def create_team_member(
 @app.get("/api/users/assistants")
 def get_assistants(user: User = Depends(require_role("supervisor"))):
     return {"assistants": [a.to_dict() for a in list_assistants()]}
+
+
+@app.delete("/api/users/{user_id}")
+def remove_team_member(
+    user_id: int,
+    user: User = Depends(require_role("supervisor")),
+):
+    if user_id == user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot delete your own Supervisor account.",
+        )
+
+    ok, status_code, message = delete_user(user_id)
+    if not ok:
+        raise HTTPException(status_code=status_code, detail=message)
+
+    logger.info("Staff user_id=%s removed by supervisor %s", user_id, user.email)
+    return {"message": message}
 
 
 # ---------- Ticket Routes ----------
@@ -469,12 +489,15 @@ def verify_farmer_otp(
 # ---------- Frontend Static Delivery ----------
 
 
+NO_CACHE_HEADERS = {"Cache-Control": "no-store, max-age=0", "Pragma": "no-cache"}
+
+
 @app.get("/")
 def serve_index():
     index_file = FRONTEND_DIR / "index.html"
     if not index_file.exists():
         raise HTTPException(status_code=404, detail="Frontend index.html not found.")
-    return FileResponse(index_file)
+    return FileResponse(index_file, headers=NO_CACHE_HEADERS)
 
 
 @app.get("/styles.css")
@@ -482,7 +505,7 @@ def serve_styles():
     css_file = FRONTEND_DIR / "styles.css"
     if not css_file.exists():
         raise HTTPException(status_code=404, detail="styles.css not found.")
-    return FileResponse(css_file, media_type="text/css")
+    return FileResponse(css_file, media_type="text/css", headers=NO_CACHE_HEADERS)
 
 
 @app.get("/app.js")
@@ -490,4 +513,4 @@ def serve_js():
     js_file = FRONTEND_DIR / "app.js"
     if not js_file.exists():
         raise HTTPException(status_code=404, detail="app.js not found.")
-    return FileResponse(js_file, media_type="application/javascript")
+    return FileResponse(js_file, media_type="application/javascript", headers=NO_CACHE_HEADERS)
