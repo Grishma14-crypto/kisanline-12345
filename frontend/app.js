@@ -73,8 +73,10 @@
     counts: { total: 0, open: 0, assigned: 0, verified_solved: 0 },
     assistants: [],
     teamMembers: [],
-    supervisorFilter: "ALL",
+    supervisorFilter: "OPEN",
     supervisorView: "dispatch", // "dispatch" | "staff"
+    lastUpdatedText: null,
+    isRefreshing: false,
     drafts: {}, // ticketId -> { file, previewUrl, gps, smsPreview, demoOtp }
   };
 
@@ -325,7 +327,9 @@
     state.assistants = [];
     state.teamMembers = [];
     state.supervisorView = "dispatch";
-    state.supervisorFilter = "ALL";
+    state.supervisorFilter = "OPEN";
+    state.lastUpdatedText = null;
+    state.isRefreshing = false;
     state.drafts = {};
     state.counts = { total: 0, open: 0, assigned: 0, verified_solved: 0 };
     removeStorage(STORAGE_TOKEN_KEY);
@@ -409,9 +413,19 @@
   }
 
   // ---------- Data Loading ----------
-  async function loadAndRenderDashboard() {
+  async function loadAndRenderDashboard(options = {}) {
     if (!state.user) return;
-    dashboardRoot.innerHTML = `<div class="card"><p class="card-subtitle" style="margin:0;">Loading dashboard...</p></div>`;
+    const isManualRefresh = Boolean(options && options.manualRefresh);
+    if (isManualRefresh) {
+      state.isRefreshing = true;
+      const refreshIcon = document.querySelector("#refresh-btn .btn-icon");
+      const refreshBtn = document.getElementById("refresh-btn");
+      if (refreshIcon) refreshIcon.classList.add("spinning");
+      if (refreshBtn) refreshBtn.disabled = true;
+    } else if (!state.tickets.length) {
+      dashboardRoot.innerHTML = `<div class="card"><p class="card-subtitle" style="margin:0;">Loading dashboard...</p></div>`;
+    }
+
     try {
       const requests = [apiFetch("/api/tickets")];
       if (state.user.role === "supervisor") {
@@ -427,8 +441,17 @@
       if (usersData) {
         state.teamMembers = usersData.users || [];
       }
+      if (isManualRefresh) {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+        state.lastUpdatedText = `Updated ${hh}:${mm}:${ss}`;
+      }
+      state.isRefreshing = false;
       renderDashboard();
     } catch (err) {
+      state.isRefreshing = false;
       dashboardRoot.innerHTML = `
         <div class="alert alert-error">
           ${escapeHtml(err.message || "Could not load dashboard data.")}
@@ -437,26 +460,85 @@
     }
   }
 
-  function renderStatsHtml(counts) {
+  function renderStatsHtml(counts, options = {}) {
+    if (!options.clickable) {
+      return `
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Total Calls</span>
+            <span class="stat-value">${counts.total}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Open Queue</span>
+            <span class="stat-value">${counts.open}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Assigned</span>
+            <span class="stat-value">${counts.assigned}</span>
+          </div>
+          <div class="stat-card stat-card-accent">
+            <span class="stat-label">Verified Solved</span>
+            <span class="stat-value">${counts.verified_solved}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const activeFilter = options.activeFilter || "OPEN";
+    const cards = [
+      { key: "ALL", label: "Total Calls", value: counts.total, accent: false },
+      { key: "OPEN", label: "Open Queue", value: counts.open, accent: false },
+      { key: "ASSIGNED", label: "Assigned", value: counts.assigned, accent: false },
+      { key: "VERIFIED_SOLVED", label: "Verified Solved", value: counts.verified_solved, accent: true },
+    ];
+
     return `
       <div class="stats-grid">
-        <div class="stat-card">
-          <span class="stat-label">Total Calls</span>
-          <span class="stat-value">${counts.total}</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Open Queue</span>
-          <span class="stat-value">${counts.open}</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Assigned</span>
-          <span class="stat-value">${counts.assigned}</span>
-        </div>
-        <div class="stat-card stat-card-accent">
-          <span class="stat-label">Verified Solved</span>
-          <span class="stat-value">${counts.verified_solved}</span>
-        </div>
+        ${cards
+          .map(
+            (card) => `
+            <button
+              type="button"
+              class="stat-card stat-card-btn ${card.accent ? "stat-card-accent" : ""} ${
+                activeFilter === card.key ? "stat-card-active" : ""
+              }"
+              data-stat-filter="${card.key}"
+              aria-pressed="${activeFilter === card.key ? "true" : "false"}"
+            >
+              <span class="stat-label">${card.label}</span>
+              <span class="stat-value">${card.value}</span>
+            </button>
+          `
+          )
+          .join("")}
       </div>
+    `;
+  }
+
+  function renderProgressBarHtml(counts) {
+    const total = counts.total || 0;
+    const openPct = total ? (counts.open / total) * 100 : 0;
+    const assignedPct = total ? (counts.assigned / total) * 100 : 0;
+    const solvedPct = total ? (counts.verified_solved / total) * 100 : 0;
+    const solvedRounded = total ? Math.round(solvedPct) : 0;
+
+    return `
+      <section class="progress-card" aria-label="Ticket progress">
+        <div class="progress-header">
+          <span class="progress-title">Ticket progress</span>
+          <span class="progress-percent">${solvedRounded}% verified solved</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuenow="${solvedRounded}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-seg progress-seg-open" style="width:${openPct.toFixed(2)}%;" title="Open: ${counts.open}"></div>
+          <div class="progress-seg progress-seg-assigned" style="width:${assignedPct.toFixed(2)}%;" title="Assigned: ${counts.assigned}"></div>
+          <div class="progress-seg progress-seg-solved" style="width:${solvedPct.toFixed(2)}%;" title="Verified Solved: ${counts.verified_solved}"></div>
+        </div>
+        <div class="progress-legend">
+          <span class="legend-item"><span class="legend-swatch legend-swatch-open"></span>Open (${counts.open})</span>
+          <span class="legend-item"><span class="legend-swatch legend-swatch-assigned"></span>Assigned (${counts.assigned})</span>
+          <span class="legend-item"><span class="legend-swatch legend-swatch-solved"></span>Verified Solved (${counts.verified_solved})</span>
+        </div>
+      </section>
     `;
   }
 
@@ -980,7 +1062,34 @@
           `;
           })
           .join("")
-      : `<div class="empty-state"><strong>No tickets in this view</strong>Switch filter tabs or refresh to check incoming 12345 calls.</div>`;
+      : `
+        <div class="empty-state">
+          <div class="empty-state-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+              <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+            </svg>
+          </div>
+          <strong>Nothing here right now</strong>
+          <p>Tickets will appear in this list as their status changes.</p>
+        </div>
+      `;
+
+    const usersIconSvg = `
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    `;
+
+    const refreshIconSvg = `
+      <svg class="btn-icon ${state.isRefreshing ? "spinning" : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <polyline points="21 3 21 9 15 9" />
+      </svg>
+    `;
 
     dashboardRoot.innerHTML = `
       <div class="page-header">
@@ -988,10 +1097,25 @@
           <h2>Supervisor Dispatch Board</h2>
           <p>Review incoming farmer tickets, add concise guidance notes, assign Field Assistants, and verify field proof.</p>
         </div>
-        <button id="refresh-btn" type="button" class="btn btn-outline btn-sm">Refresh Live Status</button>
+        <div class="header-actions">
+          <span class="live-indicator" title="Live status">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="live-status-text">${escapeHtml(state.lastUpdatedText || "Live")}</span>
+          </span>
+          <button id="open-staff-btn" type="button" class="btn btn-outline btn-sm">
+            ${usersIconSvg}
+            Manage Staff
+          </button>
+          <button id="refresh-btn" type="button" class="btn btn-outline btn-sm" ${state.isRefreshing ? "disabled" : ""}>
+            ${refreshIconSvg}
+            Refresh Live Status
+          </button>
+        </div>
       </div>
 
-      ${renderStatsHtml(state.counts)}
+      ${renderStatsHtml(state.counts, { clickable: true, activeFilter: filter })}
+
+      ${renderProgressBarHtml(state.counts)}
 
       <div class="filter-bar">
         ${[
@@ -1013,7 +1137,19 @@
       <div class="ticket-list">${cardsHtml}</div>
     `;
 
-    document.getElementById("refresh-btn").addEventListener("click", loadAndRenderDashboard);
+    document.getElementById("open-staff-btn").addEventListener("click", () => {
+      setSupervisorView("staff");
+    });
+    document.getElementById("refresh-btn").addEventListener("click", () => {
+      loadAndRenderDashboard({ manualRefresh: true });
+    });
+
+    dashboardRoot.querySelectorAll("[data-stat-filter]").forEach((card) => {
+      card.addEventListener("click", () => {
+        state.supervisorFilter = card.getAttribute("data-stat-filter");
+        renderSupervisorDashboard();
+      });
+    });
 
     dashboardRoot.querySelectorAll("[data-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {

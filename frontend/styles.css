@@ -686,6 +686,168 @@ textarea {
   box-shadow: var(--shadow-sm);
 }
 
+.stat-card-btn {
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.stat-card-btn:hover {
+  border-color: var(--teal);
+  transform: translateY(-1px);
+}
+
+.stat-card-btn.stat-card-active {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(14, 165, 164, 0.18), var(--shadow-sm);
+}
+
+/* ---------- Live Status Indicator ---------- */
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #16A34A;
+  flex-shrink: 0;
+  animation: livePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.48);
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(22, 163, 74, 0);
+    opacity: 0.78;
+  }
+}
+
+.btn-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.btn-icon.spinning {
+  animation: iconSpin 0.8s linear infinite;
+}
+
+@keyframes iconSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Ticket Progress Card ---------- */
+.progress-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.progress-title {
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.progress-percent {
+  font-weight: 700;
+  color: #15803D;
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background-color: #E2E8F0;
+  overflow: hidden;
+  display: flex;
+}
+
+.progress-seg {
+  height: 100%;
+  transition: width 0.35s ease;
+}
+
+.progress-seg-open {
+  background-color: #D97706;
+}
+
+.progress-seg-assigned {
+  background-color: var(--teal);
+}
+
+.progress-seg-solved {
+  background-color: #16A34A;
+}
+
+.progress-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.legend-swatch-open {
+  background-color: #D97706;
+}
+
+.legend-swatch-assigned {
+  background-color: var(--teal);
+}
+
+.legend-swatch-solved {
+  background-color: #16A34A;
+}
+
 .stat-label {
   display: block;
   font-size: 12px;
@@ -982,19 +1144,41 @@ textarea {
 
 .empty-state {
   text-align: center;
-  padding: 36px 20px;
+  padding: 44px 20px;
   background-color: var(--surface);
-  border: 1px dashed var(--border-strong);
+  border: 1.5px dashed var(--border-strong);
   border-radius: var(--radius);
   color: var(--text-muted);
   font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.empty-state-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: #F1F5F9;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
 }
 
 .empty-state strong {
   display: block;
   color: var(--navy);
-  margin-bottom: 4px;
-  font-size: 15px;
+  margin: 0;
+  font-size: 15.5px;
+}
+
+.empty-state p {
+  margin: 0;
+  max-width: 340px;
+  font-size: 13.5px;
 }
 
 details.reassign-toggle {
@@ -1396,6 +1580,10 @@ details.reassign-toggle > summary:hover {
 
   .user-region {
     display: none;
+  }
+
+  .header-actions {
+    width: 100%;
   }
 
   .dashboard-container {
