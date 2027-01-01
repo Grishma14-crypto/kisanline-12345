@@ -74,6 +74,7 @@
     assistants: [],
     teamMembers: [],
     supervisorFilter: "ALL",
+    supervisorView: "dispatch", // "dispatch" | "staff"
     drafts: {}, // ticketId -> { file, previewUrl, gps, smsPreview, demoOtp }
   };
 
@@ -163,6 +164,7 @@
   const loginError = document.getElementById("login-error");
   const loginSubmit = document.getElementById("login-submit");
   const signOutBtn = document.getElementById("sign-out-btn");
+  const supervisorNav = document.getElementById("supervisor-nav");
   const roleBadge = document.getElementById("role-badge");
   const userDisplayName = document.getElementById("user-display-name");
   const userDisplayRegion = document.getElementById("user-display-region");
@@ -322,6 +324,8 @@
     state.tickets = [];
     state.assistants = [];
     state.teamMembers = [];
+    state.supervisorView = "dispatch";
+    state.supervisorFilter = "ALL";
     state.drafts = {};
     state.counts = { total: 0, open: 0, assigned: 0, verified_solved: 0 };
     removeStorage(STORAGE_TOKEN_KEY);
@@ -373,9 +377,23 @@
     renderAuthView();
   }
 
+  function syncSupervisorNav() {
+    if (!supervisorNav) return;
+    if (!state.user || state.user.role !== "supervisor") {
+      supervisorNav.classList.add("hidden");
+      return;
+    }
+    supervisorNav.classList.remove("hidden");
+    supervisorNav.querySelectorAll("[data-sup-view]").forEach((btn) => {
+      const isActive = btn.getAttribute("data-sup-view") === state.supervisorView;
+      btn.classList.toggle("active", isActive);
+    });
+  }
+
   function renderAuthView() {
     if (!state.token || !isValidUser(state.user)) {
       clearSession();
+      syncSupervisorNav();
       appShell.classList.add("hidden");
       loginView.classList.remove("hidden");
       return;
@@ -386,6 +404,7 @@
     roleBadge.textContent = roleLabel(state.user.role);
     userDisplayName.textContent = state.user.name;
     userDisplayRegion.textContent = state.user.email;
+    syncSupervisorNav();
     loadAndRenderDashboard();
   }
 
@@ -724,6 +743,12 @@
             <h2>Manage Staff</h2>
             <p>Assign Call Operator or Local Field Assistant access by Gmail, or remove accounts when needed.</p>
           </div>
+          <div class="header-actions">
+            <button id="back-to-dispatch-btn" type="button" class="btn btn-outline btn-sm">
+              ← Back to Dispatch Board
+            </button>
+            <button id="refresh-btn" type="button" class="btn btn-outline btn-sm">Refresh Staff</button>
+          </div>
         </div>
 
         <div class="team-grid">
@@ -792,7 +817,95 @@
     `;
   }
 
+  function setSupervisorView(view) {
+    state.supervisorView = view === "staff" ? "staff" : "dispatch";
+    syncSupervisorNav();
+    if (state.user && state.user.role === "supervisor") {
+      renderSupervisorDashboard();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }
+
   function renderSupervisorDashboard() {
+    syncSupervisorNav();
+
+    // Separate Manage Staff view — Dispatch Board is completely hidden
+    if (state.supervisorView === "staff") {
+      dashboardRoot.innerHTML = renderManageTeamHtml();
+
+      document.getElementById("back-to-dispatch-btn").addEventListener("click", () => {
+        setSupervisorView("dispatch");
+      });
+      document.getElementById("refresh-btn").addEventListener("click", loadAndRenderDashboard);
+
+      const createUserForm = document.getElementById("create-user-form");
+      const teamFormError = document.getElementById("team-form-error");
+      const createUserBtn = document.getElementById("create-user-btn");
+      if (createUserForm) {
+        createUserForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          teamFormError.classList.add("hidden");
+          const payload = {
+            name: createUserForm.elements.name.value.trim(),
+            email: createUserForm.elements.email.value.trim().toLowerCase(),
+            password: createUserForm.elements.password.value,
+            role: createUserForm.elements.role.value,
+            region: createUserForm.elements.region.value.trim() || "Nepal",
+          };
+          if (!payload.name || !payload.email || payload.password.length < 4) {
+            teamFormError.textContent = "Enter name, valid Gmail, and a password (min 4 characters).";
+            teamFormError.classList.remove("hidden");
+            return;
+          }
+          createUserBtn.disabled = true;
+          createUserBtn.textContent = "Assigning...";
+          try {
+            const res = await apiFetch("/api/users", {
+              method: "POST",
+              body: JSON.stringify(payload),
+            });
+            showToast("Role Assigned", res.message);
+            createUserForm.reset();
+            await loadAndRenderDashboard();
+          } catch (err) {
+            teamFormError.textContent = err.message || "Could not create user account.";
+            teamFormError.classList.remove("hidden");
+            createUserBtn.disabled = false;
+            createUserBtn.textContent = "Assign Role";
+          }
+        });
+      }
+
+      dashboardRoot.querySelectorAll("[data-remove-user]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const userId = btn.getAttribute("data-remove-user");
+          const name = btn.getAttribute("data-remove-user-name") || "this user";
+          const email = btn.getAttribute("data-remove-user-email") || "";
+          const confirmed = window.confirm(
+            `Remove ${name} (${email}) and revoke their access to KisanLine 12345?`
+          );
+          if (!confirmed) return;
+
+          btn.disabled = true;
+          btn.textContent = "Removing...";
+          try {
+            const res = await apiFetch(`/api/users/${userId}`, {
+              method: "DELETE",
+            });
+            showToast("Access Revoked", res.message);
+            await loadAndRenderDashboard();
+          } catch (err) {
+            showToast("Cannot Remove Staff", err.message, "error", 6500);
+            btn.disabled = false;
+            btn.textContent = "Remove";
+          }
+        });
+      });
+
+      return;
+    }
+
+    // Default Dispatch Board view — Manage Staff is completely hidden
     const filter = state.supervisorFilter;
     const filteredTickets =
       filter === "ALL"
@@ -875,10 +988,7 @@
           <h2>Supervisor Dispatch Board</h2>
           <p>Review incoming farmer tickets, add concise guidance notes, assign Field Assistants, and verify field proof.</p>
         </div>
-        <div class="header-actions">
-          <a href="#manage-staff-section" class="btn btn-outline btn-sm">Manage Staff</a>
-          <button id="refresh-btn" type="button" class="btn btn-outline btn-sm">Refresh Live Status</button>
-        </div>
+        <button id="refresh-btn" type="button" class="btn btn-outline btn-sm">Refresh Live Status</button>
       </div>
 
       ${renderStatsHtml(state.counts)}
@@ -901,8 +1011,6 @@
       </div>
 
       <div class="ticket-list">${cardsHtml}</div>
-
-      ${renderManageTeamHtml()}
     `;
 
     document.getElementById("refresh-btn").addEventListener("click", loadAndRenderDashboard);
@@ -939,70 +1047,6 @@
           showToast("Assignment Failed", err.message, "error");
           btn.disabled = false;
           btn.textContent = originalText;
-        }
-      });
-    });
-
-    const createUserForm = document.getElementById("create-user-form");
-    const teamFormError = document.getElementById("team-form-error");
-    const createUserBtn = document.getElementById("create-user-btn");
-    if (createUserForm) {
-      createUserForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        teamFormError.classList.add("hidden");
-        const payload = {
-          name: createUserForm.elements.name.value.trim(),
-          email: createUserForm.elements.email.value.trim().toLowerCase(),
-          password: createUserForm.elements.password.value,
-          role: createUserForm.elements.role.value,
-          region: createUserForm.elements.region.value.trim() || "Nepal",
-        };
-        if (!payload.name || !payload.email || payload.password.length < 4) {
-          teamFormError.textContent = "Enter name, valid Gmail, and a password (min 4 characters).";
-          teamFormError.classList.remove("hidden");
-          return;
-        }
-        createUserBtn.disabled = true;
-        createUserBtn.textContent = "Assigning...";
-        try {
-          const res = await apiFetch("/api/users", {
-            method: "POST",
-            body: JSON.stringify(payload),
-          });
-          showToast("Role Assigned", res.message);
-          createUserForm.reset();
-          await loadAndRenderDashboard();
-        } catch (err) {
-          teamFormError.textContent = err.message || "Could not create user account.";
-          teamFormError.classList.remove("hidden");
-          createUserBtn.disabled = false;
-          createUserBtn.textContent = "Assign Role";
-        }
-      });
-    }
-
-    dashboardRoot.querySelectorAll("[data-remove-user]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const userId = btn.getAttribute("data-remove-user");
-        const name = btn.getAttribute("data-remove-user-name") || "this user";
-        const email = btn.getAttribute("data-remove-user-email") || "";
-        const confirmed = window.confirm(
-          `Remove ${name} (${email}) and revoke their access to KisanLine 12345?`
-        );
-        if (!confirmed) return;
-
-        btn.disabled = true;
-        btn.textContent = "Removing...";
-        try {
-          const res = await apiFetch(`/api/users/${userId}`, {
-            method: "DELETE",
-          });
-          showToast("Access Revoked", res.message);
-          await loadAndRenderDashboard();
-        } catch (err) {
-          showToast("Cannot Remove Staff", err.message, "error", 6500);
-          btn.disabled = false;
-          btn.textContent = "Remove";
         }
       });
     });
@@ -1473,6 +1517,14 @@
   });
 
   signOutBtn.addEventListener("click", performLogout);
+
+  if (supervisorNav) {
+    supervisorNav.querySelectorAll("[data-sup-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setSupervisorView(btn.getAttribute("data-sup-view"));
+      });
+    });
+  }
 
   photoModal.querySelectorAll("[data-close-modal]").forEach((el) => {
     el.addEventListener("click", closePhotoModal);
