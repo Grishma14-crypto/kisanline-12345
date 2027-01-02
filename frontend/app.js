@@ -1079,24 +1079,43 @@
     }
   }
 
+  const KPI_ICONS = {
+    total: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.77.62 2.6a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.48-1.19a2 2 0 0 1 2.11-.45c.83.29 1.7.5 2.6.62A2 2 0 0 1 22 16.92z"/></svg>`,
+    open: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>`,
+    assigned: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    solved: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
+  };
+
   function renderStatsHtml(counts, options = {}) {
     if (!options.clickable) {
       return `
         <div class="stats-grid">
           <div class="stat-card">
-            <span class="stat-label">Total Calls</span>
+            <div class="stat-card-top">
+              <span class="stat-label">Total Calls</span>
+              <span class="stat-icon">${KPI_ICONS.total}</span>
+            </div>
             <span class="stat-value">${counts.total}</span>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Open Queue</span>
+            <div class="stat-card-top">
+              <span class="stat-label">Open Queue</span>
+              <span class="stat-icon stat-icon-amber">${KPI_ICONS.open}</span>
+            </div>
             <span class="stat-value">${counts.open}</span>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Assigned</span>
+            <div class="stat-card-top">
+              <span class="stat-label">Assigned</span>
+              <span class="stat-icon">${KPI_ICONS.assigned}</span>
+            </div>
             <span class="stat-value">${counts.assigned}</span>
           </div>
           <div class="stat-card stat-card-accent">
-            <span class="stat-label">Verified Solved</span>
+            <div class="stat-card-top">
+              <span class="stat-label">Verified Solved</span>
+              <span class="stat-icon stat-icon-bright">${KPI_ICONS.solved}</span>
+            </div>
             <span class="stat-value">${counts.verified_solved}</span>
           </div>
         </div>
@@ -1105,10 +1124,10 @@
 
     const activeFilter = options.activeFilter || "OPEN";
     const cards = [
-      { key: "ALL", label: "Total Calls", value: counts.total, accent: false },
-      { key: "OPEN", label: "Open Queue", value: counts.open, accent: false },
-      { key: "ASSIGNED", label: "Assigned", value: counts.assigned, accent: false },
-      { key: "VERIFIED_SOLVED", label: "Verified Solved", value: counts.verified_solved, accent: true },
+      { key: "ALL", label: "Total Calls", value: counts.total, icon: KPI_ICONS.total, iconClass: "", accent: false },
+      { key: "OPEN", label: "Open Queue", value: counts.open, icon: KPI_ICONS.open, iconClass: "stat-icon-amber", accent: false },
+      { key: "ASSIGNED", label: "Assigned", value: counts.assigned, icon: KPI_ICONS.assigned, iconClass: "", accent: false },
+      { key: "VERIFIED_SOLVED", label: "Verified Solved", value: counts.verified_solved, icon: KPI_ICONS.solved, iconClass: "stat-icon-bright", accent: true },
     ];
 
     return `
@@ -1124,7 +1143,10 @@
               data-stat-filter="${card.key}"
               aria-pressed="${activeFilter === card.key ? "true" : "false"}"
             >
-              <span class="stat-label">${card.label}</span>
+              <div class="stat-card-top">
+                <span class="stat-label">${card.label}</span>
+                <span class="stat-icon ${card.iconClass}">${card.icon}</span>
+              </div>
               <span class="stat-value">${card.value}</span>
             </button>
           `
@@ -2000,17 +2022,26 @@
   // ---------- Local Field Assistant Dashboard ----------
   function renderAssistantStatsHtml(counts) {
     return `
-      <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+      <div class="stats-grid stats-grid-3">
         <div class="stat-card">
-          <span class="stat-label">Assigned Visits</span>
+          <div class="stat-card-top">
+            <span class="stat-label">Assigned Visits</span>
+            <span class="stat-icon">${KPI_ICONS.assigned}</span>
+          </div>
           <span class="stat-value">${counts.total}</span>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Pending Verification</span>
+          <div class="stat-card-top">
+            <span class="stat-label">Pending Verification</span>
+            <span class="stat-icon stat-icon-amber">${KPI_ICONS.open}</span>
+          </div>
           <span class="stat-value">${counts.assigned}</span>
         </div>
         <div class="stat-card stat-card-accent">
-          <span class="stat-label">Verified Solved</span>
+          <div class="stat-card-top">
+            <span class="stat-label">Verified Solved</span>
+            <span class="stat-icon stat-icon-bright">${KPI_ICONS.solved}</span>
+          </div>
           <span class="stat-value">${counts.verified_solved}</span>
         </div>
       </div>
