@@ -208,102 +208,28 @@ def init_db() -> None:
             );
             """
         )
-        _seed_demo_data(conn)
+        _seed_admin_account(conn)
 
 
-def _seed_demo_data(conn: sqlite3.Connection) -> None:
-    now = utc_now_iso()
+def _seed_admin_account(conn: sqlite3.Connection) -> None:
+    """Seed only a single real Supervisor Admin when the live users table is empty.
+    Tickets always start at zero in the live workspace."""
     user_count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-    if user_count == 0:
-        demo_users = [
-            ("Dr. Ramesh Adhikari", "supervisor@kisanline.com", "1234", "supervisor", "Bagmati Agriculture Office"),
-            ("Sita Gurung", "operator@kisanline.com", "1234", "operator", "Central Call Desk, Lalitpur"),
-            ("Bikram Tamang", "assistant@kisanline.com", "1234", "assistant", "Chitwan & Makwanpur"),
-        ]
-        for name, email, password, role, region in demo_users:
-            conn.execute(
-                """
-                INSERT INTO users (name, email, password_hash, role, region, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (name, email.lower(), hash_secret(password), role, region, now),
-            )
-
-    ticket_count = conn.execute("SELECT COUNT(*) FROM tickets").fetchone()[0]
-    if ticket_count > 0:
+    if user_count > 0:
         return
 
-    operator_row = conn.execute(
-        "SELECT id FROM users WHERE role = 'operator' ORDER BY id ASC LIMIT 1"
-    ).fetchone()
-    supervisor_row = conn.execute(
-        "SELECT id FROM users WHERE role = 'supervisor' ORDER BY id ASC LIMIT 1"
-    ).fetchone()
-    assistant_row = conn.execute(
-        "SELECT id FROM users WHERE role = 'assistant' ORDER BY id ASC LIMIT 1"
-    ).fetchone()
+    admin_email = os.environ.get("ADMIN_EMAIL", "greeshmasharma14@gmail.com").strip().lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "ChangeMe123!")
+    admin_name = os.environ.get("ADMIN_NAME", "Greeshma Sharma").strip() or "Supervisor Admin"
+    admin_region = os.environ.get("ADMIN_REGION", "Central Office, Nepal").strip() or "Nepal"
+    now = utc_now_iso()
 
-    if not operator_row or not supervisor_row or not assistant_row:
-        return
-
-    earlier = (datetime.now(timezone.utc) - timedelta(hours=3)).replace(microsecond=0).isoformat()
-    mid = (datetime.now(timezone.utc) - timedelta(hours=1)).replace(microsecond=0).isoformat()
-
-    sample_tickets = [
-        (
-            "KL-1001",
-            "Hari Bahadur Magar",
-            "9841234501",
-            "Bharatpur-10, Chitwan",
-            "Brown leaf spots spreading rapidly on paddy crop after heavy monsoon rain.",
-            "OPEN",
-            operator_row["id"],
-            None,
-            None,
-            None,
-            earlier,
-            earlier,
-        ),
-        (
-            "KL-1002",
-            "Sunita Devi Tharu",
-            "9812345602",
-            "Pokhara-17, Kaski",
-            "Fall armyworm larvae spotted inside maize whorls across 3 ropani.",
-            "OPEN",
-            operator_row["id"],
-            None,
-            None,
-            None,
-            mid,
-            mid,
-        ),
-        (
-            "KL-1003",
-            "Gita Devi Yadav",
-            "9855012345",
-            "Hetauda-4, Makwanpur",
-            "Tomato leaves curling and yellowing inside bamboo tunnel greenhouse.",
-            "ASSIGNED",
-            operator_row["id"],
-            supervisor_row["id"],
-            "Check underside of leaves for whiteflies. Recommend neem oil bio-spray (3ml/L water) and inspect soil drainage.",
-            assistant_row["id"],
-            earlier,
-            mid,
-        ),
-    ]
-
-    conn.executemany(
+    conn.execute(
         """
-        INSERT INTO tickets (
-            ticket_code, farmer_name, phone_number, location, problem_description,
-            status, operator_id, supervisor_id, guidance_note, assigned_assistant_id,
-            created_at, updated_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO users (name, email, password_hash, role, region, created_at)
+        VALUES (?, ?, ?, 'supervisor', ?, ?)
         """,
-        sample_tickets,
+        (admin_name, admin_email, hash_secret(admin_password), admin_region, now),
     )
 
 

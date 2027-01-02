@@ -18,17 +18,20 @@ kisanline-12345/
 └── README.md
 ```
 
-## Demo Credentials
+## Two Isolated Modes
 
-Sign in with **Email + Password** only (no role selector on the login page). The backend routes each user straight to their assigned role dashboard.
+1. **Real Live Workspace (SQLite + FastAPI):**
+   - Starts with **zero** tickets and **only one** real Supervisor Admin account seeded from environment variables on first startup:
+     - `ADMIN_EMAIL` (default: `greeshmasharma14@gmail.com`)
+     - `ADMIN_PASSWORD` (default temporary value: `ChangeMe123!` — **override this in production!**)
+     - `ADMIN_NAME` (optional, default: `Greeshma Sharma`)
+   - Sign in with the **Email + Password** form (`POST /api/auth/login`). Only live SQLite accounts and real tickets are served.
+   - Supervisors create and revoke Call Operator and Local Field Assistant accounts from **Manage Staff** (`GET/POST /api/users`, `DELETE /api/users/{user_id}`).
 
-| Role | Email | Password | Responsibilities |
-| --- | --- | --- | --- |
-| Supervisor | `supervisor@kisanline.com` | `1234` | Review incoming tickets, write guidance note, assign Field Assistants, verify proof, and add/remove staff in **Manage Staff** |
-| Call Operator | `operator@kisanline.com` | `1234` | Answer 12345 calls, log farmer details & problem, dispatch ticket to Supervisor |
-| Local Field Assistant | `assistant@kisanline.com` | `1234` | Visit farmer, capture live photo + GPS + timestamp, send & verify 4-digit farmer OTP |
-
-> Supervisors can assign or revoke Call Operator and Local Field Assistant accounts directly from **Manage Staff** (`GET/POST /api/users`, `DELETE /api/users/{user_id}`).
+2. **Visitor Demo Mode (100% In-Memory, Zero DB Writes):**
+   - Clicking **Operator**, **Supervisor**, or **Field Assistant** under **Quick demo access** opens an isolated preview powered solely by in-memory sample Nepal farmer data (`DEMO-1001`–`DEMO-1004`).
+   - Displays a top banner: **Visitor Demo Mode — Sample Data Only** with an **Exit Demo / Sign In** button.
+   - Never authenticates against the backend or modifies `db.sqlite3`.
 
 ## Quick Setup
 

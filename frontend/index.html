@@ -4,94 +4,150 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KisanLine 12345 — Agricultural Support &amp; Field Dispatch</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B1F3A'/%3E%3Cpath d='M22.5 20.8c-1.4 0-2.7-.2-3.9-.6-.4-.1-.8 0-1.1.3l-1.9 1.9a13.7 13.7 0 0 1-6.1-6.1l1.9-1.9c.3-.3.4-.7.3-1.1-.4-1.2-.6-2.5-.6-3.9 0-.6-.4-1-1-1H7c-.6 0-1 .4-1 1 0 8.3 6.7 15 15 15 .6 0 1-.4 1-1v-1.6c0-.6-.4-1-1-1z' fill='%230EA5A4'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230D261C'/%3E%3Cpath d='M22.5 20.8c-1.4 0-2.7-.2-3.9-.6-.4-.1-.8 0-1.1.3l-1.9 1.9a13.7 13.7 0 0 1-6.1-6.1l1.9-1.9c.3-.3.4-.7.3-1.1-.4-1.2-.6-2.5-.6-3.9 0-.6-.4-1-1-1H7c-.6 0-1 .4-1 1 0 8.3 6.7 15 15 15 .6 0 1-.4 1-1v-1.6c0-.6-.4-1-1-1z' fill='%235FD49D'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <!-- Toast / Simulated SMS Notification Area -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- ========== LOGIN VIEW ========== -->
+  <!-- ========== LOGIN VIEW (Full-Bleed Atmospheric Layout) ========== -->
   <main id="login-view" class="login-shell">
-    <section class="login-brand-panel">
-      <div class="brand-lockup">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.77.62 2.6a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.48-1.19a2 2 0 0 1 2.11-.45c.83.29 1.7.5 2.6.62A2 2 0 0 1 22 16.92z" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="brand-title">KisanLine <span>12345</span></h1>
-          <p class="brand-subtitle">Agricultural Support &amp; Field Dispatch</p>
-        </div>
-      </div>
+    <!-- Edge-to-edge Nepal terraces background with slow Ken Burns zoom -->
+    <div class="login-bg-media" aria-hidden="true"></div>
+    <!-- Smooth dark-forest gradient overlay (deepens softly right & bottom) -->
+    <div class="login-bg-overlay" aria-hidden="true"></div>
 
-      <p class="brand-summary">
-        Connecting farmers across Nepal directly from basic feature phones to trained agronomy supervisors and local field assistants — with verified photo, GPS, and 4-digit OTP proof.
-      </p>
-
-      <div class="helpline-card">
-        <span class="helpline-label">Toll-Free Farmer Helpline</span>
-        <strong class="helpline-number">12345</strong>
-        <span class="helpline-note">Works on any basic phone. No internet or smartphone required for farmers.</span>
-      </div>
-
-      <ul class="workflow-points">
-        <li><strong>1. Call Operator</strong> logs farmer call details</li>
-        <li><strong>2. Supervisor</strong> writes guidance &amp; dispatches field staff</li>
-        <li><strong>3. Field Assistant</strong> verifies visit with Photo, GPS &amp; OTP</li>
-      </ul>
-    </section>
-
-    <section class="login-form-panel">
-      <div class="login-card">
-        <div class="login-card-header">
-          <h2>Staff Sign In</h2>
-          <p>Sign in with your Gmail and password. You will be taken straight to your assigned role dashboard.</p>
-        </div>
-
-        <form id="login-form" class="form-stack" novalidate>
-          <div class="field-group">
-            <label for="login-email">Email (Gmail)</label>
-            <input
-              id="login-email"
-              name="email"
-              type="email"
-              autocomplete="email"
-              placeholder="name@gmail.com"
-              required
-            />
+    <div class="login-stage">
+      <!-- Left Hero Content -->
+      <section class="login-hero">
+        <div class="hero-brand-row hero-enter hero-delay-1">
+          <div class="hero-brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.77.62 2.6a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.48-1.19a2 2 0 0 1 2.11-.45c.83.29 1.7.5 2.6.62A2 2 0 0 1 22 16.92z" />
+            </svg>
           </div>
+          <span class="hero-brand-name">KisanLine</span>
+          <span class="helpline-pulse-badge" aria-label="Helpline 12345">
+            <span class="helpline-pulse-dot" aria-hidden="true"></span>
+            12345
+          </span>
+        </div>
 
-          <div class="field-group">
-            <label for="login-password">Password</label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              placeholder="Enter password"
-              required
-            />
+        <h1 class="hero-display-title hero-enter hero-delay-2">
+          A call away.<br />
+          <em>A field closer.</em>
+        </h1>
+
+        <p class="hero-description hero-enter hero-delay-3">
+          Connecting Nepal’s farmers directly from basic feature phones to agronomy supervisors and local field assistants — with verified photo, GPS, and 4-digit OTP proof.
+        </p>
+
+        <!-- Sequential Call → Dispatch → Verify highlights -->
+        <div class="hero-sequence hero-enter hero-delay-4" aria-label="Support workflow">
+          <div class="seq-step seq-step-1">
+            <span class="seq-index">01</span>
+            <span class="seq-label">Call</span>
+            <span class="seq-sub">Farmer dials 12345</span>
           </div>
-
-          <div id="login-error" class="alert alert-error hidden" role="alert"></div>
-
-          <button id="login-submit" type="submit" class="btn btn-primary btn-block">
-            Sign In
-          </button>
-        </form>
-
-        <div class="demo-accounts-note">
-          <span class="demo-accounts-label">Demo accounts (password: <code>1234</code>)</span>
-          <div class="demo-accounts-list">
-            <span>Supervisor: <code>supervisor@kisanline.com</code></span>
-            <span>Operator: <code>operator@kisanline.com</code></span>
-            <span>Assistant: <code>assistant@kisanline.com</code></span>
+          <span class="seq-arrow" aria-hidden="true">→</span>
+          <div class="seq-step seq-step-2">
+            <span class="seq-index">02</span>
+            <span class="seq-label">Dispatch</span>
+            <span class="seq-sub">Supervisor guides &amp; assigns</span>
+          </div>
+          <span class="seq-arrow" aria-hidden="true">→</span>
+          <div class="seq-step seq-step-3">
+            <span class="seq-index">03</span>
+            <span class="seq-label">Verify</span>
+            <span class="seq-sub">Photo, GPS &amp; SMS OTP</span>
           </div>
         </div>
-      </div>
-    </section>
+
+        <p class="hero-footnote hero-enter hero-delay-4">
+          Toll-free across Nepal · No smartphone or internet required for farmers.
+        </p>
+      </section>
+
+      <!-- Right Floating Frosted-Glass Login Card -->
+      <section class="login-glass-panel">
+        <div class="login-glass-card card-enter">
+          <div class="glass-card-header">
+            <span class="glass-kicker">KisanLine Workspace</span>
+            <h2 class="glass-title">Staff Sign In</h2>
+            <p class="glass-subtitle">Sign in with your Gmail and password to enter your assigned workspace.</p>
+          </div>
+
+          <form id="login-form" class="form-stack glass-form" novalidate>
+            <div class="field-group">
+              <label for="login-email">Email (Gmail)</label>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                placeholder="name@gmail.com"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="login-password">Password</label>
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter password"
+                required
+              />
+            </div>
+
+            <div id="login-error" class="alert alert-error glass-error hidden" role="alert"></div>
+
+            <button id="login-submit" type="submit" class="btn btn-workspace btn-block">
+              Sign in to workspace
+            </button>
+          </form>
+
+          <div class="glass-demo-section">
+            <div class="glass-divider"><span>Quick demo access</span></div>
+            <div class="demo-chip-row">
+              <button
+                type="button"
+                class="demo-role-chip"
+                data-demo-role="operator"
+              >
+                <span class="demo-chip-title">Operator</span>
+                <span class="demo-chip-hint">Call Desk</span>
+              </button>
+              <button
+                type="button"
+                class="demo-role-chip"
+                data-demo-role="supervisor"
+              >
+                <span class="demo-chip-title">Supervisor</span>
+                <span class="demo-chip-hint">Dispatch &amp; Staff</span>
+              </button>
+              <button
+                type="button"
+                class="demo-role-chip"
+                data-demo-role="assistant"
+              >
+                <span class="demo-chip-title">Field Assistant</span>
+                <span class="demo-chip-hint">Photo &amp; OTP</span>
+              </button>
+            </div>
+            <p class="glass-demo-note">
+              Preview safely with sample data — no login or database changes.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <!-- ========== AUTHENTICATED APP SHELL ========== -->
@@ -129,6 +185,17 @@
       </div>
     </header>
 
+    <!-- Isolated Visitor Demo Mode Banner -->
+    <div id="demo-mode-banner" class="demo-mode-banner hidden" role="status" aria-live="polite">
+      <div class="demo-mode-banner-inner">
+        <span class="demo-mode-pill">Visitor Demo Mode — Sample Data Only</span>
+        <span class="demo-mode-copy">Actions are simulated in memory and never saved to the live database.</span>
+        <button id="exit-demo-btn" type="button" class="btn btn-demo-exit btn-sm">
+          Exit Demo / Sign In
+        </button>
+      </div>
+    </div>
+
     <main id="dashboard-root" class="dashboard-container">
       <!-- Role dashboards render here -->
     </main>
@@ -149,6 +216,18 @@
     </div>
   </div>
 
-  <script src="app.js?v=5"></script>
+  <!-- Ticket Proof Details Modal -->
+  <div id="proof-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Verified ticket proof details">
+    <div class="modal-backdrop" data-close-proof-modal></div>
+    <div class="modal-content modal-content-wide">
+      <div class="modal-header">
+        <span id="proof-modal-title" class="modal-title">Verification Proof</span>
+        <button type="button" class="modal-close" data-close-proof-modal aria-label="Close">×</button>
+      </div>
+      <div id="proof-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js?v=8"></script>
 </body>
 </html>

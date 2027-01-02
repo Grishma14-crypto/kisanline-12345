@@ -514,3 +514,11 @@ def serve_js():
     if not js_file.exists():
         raise HTTPException(status_code=404, detail="app.js not found.")
     return FileResponse(js_file, media_type="application/javascript", headers=NO_CACHE_HEADERS)
+
+
+@app.get("/nepal-terraces.png")
+def serve_terrace_bg():
+    img_file = FRONTEND_DIR / "nepal-terraces.png"
+    if not img_file.exists():
+        raise HTTPException(status_code=404, detail="Background image not found.")
+    return FileResponse(img_file, media_type="image/png", headers=NO_CACHE_HEADERS)
