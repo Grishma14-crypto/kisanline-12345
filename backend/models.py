@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import logging
 import os
 import secrets
 import sqlite3
@@ -259,18 +260,28 @@ def init_db() -> None:
 
 
 def _seed_admin_account(conn: sqlite3.Connection) -> None:
-    """Seed only a single real Supervisor Admin when the live users table is empty.
-    Tickets always start at zero in the live workspace."""
+    """Seed a single Supervisor Admin strictly from environment variables.
+    If ADMIN_EMAIL or ADMIN_PASSWORD is not set on a fresh DB, skip seeding
+    and emit a clear warning. Tickets always start at zero.
+    """
     user_count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
     if user_count > 0:
         return
 
-    admin_email = os.environ.get("ADMIN_EMAIL", "greeshmasharma14@gmail.com").strip().lower()
-    admin_password = os.environ.get("ADMIN_PASSWORD", "ChangeMe123!")
-    admin_name = os.environ.get("ADMIN_NAME", "Greeshma Sharma").strip() or "Supervisor Admin"
-    admin_region = os.environ.get("ADMIN_REGION", "Central Office, Nepal").strip() or "Nepal"
-    now = utc_now_iso()
+    admin_email = (os.environ.get("ADMIN_EMAIL") or "").strip().lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD") or ""
+    admin_name = (os.environ.get("ADMIN_NAME") or "").strip() or "Supervisor Admin"
+    admin_region = (os.environ.get("ADMIN_REGION") or "").strip() or "Nepal"
 
+    if not admin_email or not admin_password:
+        logging.getLogger("kisanline").warning(
+            "No admin account seeded: set ADMIN_EMAIL and ADMIN_PASSWORD in "
+            "backend/.env (see backend/.env.example) and restart to create the "
+            "initial Supervisor account."
+        )
+        return
+
+    now = utc_now_iso()
     conn.execute(
         """
         INSERT INTO users (name, email, password_hash, role, region, created_at)

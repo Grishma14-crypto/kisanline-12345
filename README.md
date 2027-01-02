@@ -21,10 +21,11 @@ kisanline-12345/
 ## Two Isolated Modes
 
 1. **Real Live Workspace (SQLite + FastAPI):**
-   - Starts with **zero** tickets and **only one** real Supervisor Admin account seeded from environment variables on first startup:
-     - `ADMIN_EMAIL` (default: `greeshmasharma14@gmail.com`)
-     - `ADMIN_PASSWORD` (default temporary value: `ChangeMe123!` — **override this in production!**)
-     - `ADMIN_NAME` (optional, default: `Greeshma Sharma`)
+   - Starts with **zero** tickets and seeds **only one** initial Supervisor Admin account strictly from environment variables (copy `backend/.env.example` to `backend/.env` and fill in your values):
+     - `ADMIN_EMAIL` (e.g. `admin@example.com`)
+     - `ADMIN_PASSWORD` (`<set-in-env>`)
+     - `ADMIN_NAME` (optional, e.g. `Supervisor Admin`)
+   - If `ADMIN_EMAIL` or `ADMIN_PASSWORD` is missing on a fresh database, seeding is skipped with a startup warning.
    - Sign in with the **Email + Password** form (`POST /api/auth/login`). Only live SQLite accounts and real tickets are served.
    - Supervisors create and revoke Call Operator and Local Field Assistant accounts from **Manage Staff** (`GET/POST /api/users`, `DELETE /api/users/{user_id}`).
 
