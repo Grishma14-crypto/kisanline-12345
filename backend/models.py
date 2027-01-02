@@ -11,6 +11,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator, Optional
 
+from argon2 import PasswordHasher, Type
+from argon2.exceptions import InvalidHashError, VerifyMismatchError
+
+_password_hasher = PasswordHasher(type=Type.ID)
+
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "db.sqlite3"
 UPLOADS_DIR = BASE_DIR / "uploads"
@@ -25,7 +30,33 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
+def hash_password(password: str) -> str:
+    """Hash a user password using Argon2id."""
+    return _password_hasher.hash(password)
+
+
+def verify_password(password: str, stored_hash: str) -> tuple[bool, bool]:
+    """Verify a user password. Returns (is_valid, needs_rehash).
+
+    Supports Argon2id hashes natively and verifies legacy PBKDF2 hashes
+    so existing accounts seamlessly upgrade on login.
+    """
+    if not stored_hash:
+        return False, False
+    if stored_hash.startswith("$argon2"):
+        try:
+            _password_hasher.verify(stored_hash, password)
+            return True, _password_hasher.check_needs_rehash(stored_hash)
+        except (VerifyMismatchError, InvalidHashError):
+            return False, False
+    # Legacy PBKDF2-HMAC-SHA256 fallback (rehash to Argon2id on success)
+    if verify_secret(password, stored_hash):
+        return True, True
+    return False, False
+
+
 def hash_secret(value: str, salt: Optional[str] = None) -> str:
+    """Hash short-lived secrets such as 4-digit OTP codes with PBKDF2-HMAC-SHA256."""
     if salt is None:
         salt = secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac(
@@ -229,7 +260,7 @@ def _seed_admin_account(conn: sqlite3.Connection) -> None:
         INSERT INTO users (name, email, password_hash, role, region, created_at)
         VALUES (?, ?, ?, 'supervisor', ?, ?)
         """,
-        (admin_name, admin_email, hash_secret(admin_password), admin_region, now),
+        (admin_name, admin_email, hash_password(admin_password), admin_region, now),
     )
 
 
@@ -314,8 +345,16 @@ def authenticate_user(email: str, password: str) -> Optional[User]:
         row = conn.execute(
             "SELECT * FROM users WHERE email = ?", (clean_email,)
         ).fetchone()
-        if not row or not verify_secret(password, row["password_hash"]):
+        if not row:
             return None
+        is_valid, needs_rehash = verify_password(password, row["password_hash"])
+        if not is_valid:
+            return None
+        if needs_rehash:
+            conn.execute(
+                "UPDATE users SET password_hash = ? WHERE id = ?",
+                (hash_password(password), row["id"]),
+            )
         return _row_to_user(row)
 
 
@@ -393,7 +432,7 @@ def create_user(
             INSERT INTO users (name, email, password_hash, role, region, created_at)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (name.strip(), clean_email, hash_secret(password), role, clean_region, now),
+            (name.strip(), clean_email, hash_password(password), role, clean_region, now),
         )
         user_id = int(cur.lastrowid)
     user = get_user_by_id(user_id)
