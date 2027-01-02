@@ -352,7 +352,7 @@
         </div>
 
         <div class="problem-box" style="margin-bottom:0;">
-          <strong style="display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:0.04em;color:#64748B;margin-bottom:3px;">Field Problem</strong>
+          <strong style="display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin-bottom:3px;">Field Problem</strong>
           ${escapeHtml(ticket.problem_description)}
         </div>
 
@@ -1255,7 +1255,7 @@
         `
           )
           .join("")
-      : `<tr><td colspan="5" style="text-align:center;color:#64748B;padding:24px;">No calls logged yet. Use the intake form to log the first 12345 farmer call.</td></tr>`;
+      : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No calls logged yet. Use the intake form to log the first 12345 farmer call.</td></tr>`;
 
     dashboardRoot.innerHTML = `
       <div class="page-header">
@@ -1435,7 +1435,7 @@
         `;
           })
           .join("")
-      : `<tr><td colspan="5" style="text-align:center;color:#64748B;padding:20px;">No staff accounts found.</td></tr>`;
+      : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">No staff accounts found.</td></tr>`;
 
     return `
       <section id="manage-staff-section" class="team-section">
@@ -2225,7 +2225,7 @@
                             Verified Solved
                           </button>
                         </div>
-                        <span class="field-hint" data-otp-error="${t.id}" style="color:#B91C1C;"></span>
+                        <span class="field-hint" data-otp-error="${t.id}" style="color:var(--danger);"></span>
                       </form>
                     </div>
                   </div>
