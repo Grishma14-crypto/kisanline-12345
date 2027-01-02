@@ -14,10 +14,12 @@ from typing import Any, Iterator, Optional
 
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from dotenv import load_dotenv
 
 _password_hasher = PasswordHasher(type=Type.ID)
 
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
 DB_PATH = BASE_DIR / "db.sqlite3"
 UPLOADS_DIR = BASE_DIR / "uploads"
 
