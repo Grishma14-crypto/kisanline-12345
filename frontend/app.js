@@ -186,6 +186,8 @@
   const proofModal = document.getElementById("proof-modal");
   const proofModalTitle = document.getElementById("proof-modal-title");
   const proofModalBody = document.getElementById("proof-modal-body");
+  const signinModal = document.getElementById("signin-modal");
+  const signinDemoSection = document.getElementById("signin-demo-section");
 
   // ---------- Helpers ----------
   function escapeHtml(value) {
@@ -375,6 +377,28 @@
     if (!proofModal) return;
     proofModal.classList.add("hidden");
     proofModalBody.innerHTML = "";
+  }
+
+  function openSigninModal(focusDemo = false) {
+    if (!signinModal) return;
+    showLoginError("");
+    signinModal.classList.remove("hidden");
+    if (signinDemoSection) {
+      signinDemoSection.classList.toggle("demo-highlight", Boolean(focusDemo));
+    }
+    if (!focusDemo && loginEmail) {
+      setTimeout(() => {
+        if (typeof loginEmail.focus === "function") loginEmail.focus();
+      }, 40);
+    }
+  }
+
+  function closeSigninModal() {
+    if (!signinModal) return;
+    signinModal.classList.add("hidden");
+    if (signinDemoSection) {
+      signinDemoSection.classList.remove("demo-highlight");
+    }
   }
 
   function sortTicketsNewestFirst(tickets) {
@@ -1012,6 +1036,7 @@
 
     loginView.classList.add("hidden");
     loginView.classList.remove("is-exiting");
+    closeSigninModal();
     appShell.classList.remove("hidden");
     if (demoModeBanner) {
       demoModeBanner.classList.toggle("hidden", !state.isDemo);
@@ -2509,10 +2534,25 @@
     });
   }
 
+  document.querySelectorAll("[data-open-signin]").forEach((btn) => {
+    btn.addEventListener("click", () => openSigninModal(false));
+  });
+
+  document.querySelectorAll("[data-open-demo]").forEach((btn) => {
+    btn.addEventListener("click", () => openSigninModal(true));
+  });
+
+  if (signinModal) {
+    signinModal.querySelectorAll("[data-close-signin-modal]").forEach((el) => {
+      el.addEventListener("click", closeSigninModal);
+    });
+  }
+
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       if (!photoModal.classList.contains("hidden")) closePhotoModal();
       if (proofModal && !proofModal.classList.contains("hidden")) closeProofModal();
+      if (signinModal && !signinModal.classList.contains("hidden")) closeSigninModal();
     }
   });
 
