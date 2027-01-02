@@ -41,6 +41,7 @@ from models import (
 )
 
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
+FRONTEND_ASSETS_DIR = FRONTEND_DIR / "assets"
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {
     "image/jpeg": ".jpg",
@@ -94,6 +95,8 @@ app.add_middleware(
 
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+FRONTEND_ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/assets", StaticFiles(directory=str(FRONTEND_ASSETS_DIR)), name="assets")
 
 
 # ---------- Pydantic Schemas ----------

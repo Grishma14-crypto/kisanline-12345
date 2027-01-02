@@ -3,32 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KisanLine 12345 — Nepal Agricultural Support &amp; Field Dispatch</title>
+  <title>KisanLine 12345 — Agricultural Support &amp; Field Dispatch</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103B14'/%3E%3Cpath d='M22.5 20.8c-1.4 0-2.7-.2-3.9-.6-.4-.1-.8 0-1.1.3l-1.9 1.9a13.7 13.7 0 0 1-6.1-6.1l1.9-1.9c.3-.3.4-.7.3-1.1-.4-1.2-.6-2.5-.6-3.9 0-.6-.4-1-1-1H7c-.6 0-1 .4-1 1 0 8.3 6.7 15 15 15 .6 0 1-.4 1-1v-1.6c0-.6-.4-1-1-1z' fill='%2322B955'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <!-- Toast / Simulated SMS Notification Area -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- ========== PUBLIC LANDING VIEW (Before Staff Sign In) ========== -->
+  <!-- ========== PUBLIC LANDING VIEW ========== -->
   <div id="login-view" class="site-view">
-    <!-- Top Announcement Bar -->
+    <!-- Top Forest Announcement Bar -->
     <div class="announcement-bar">
       <div class="container announcement-inner">
-        <span class="announcement-item">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.77.62 2.6a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.48-1.19a2 2 0 0 1 2.11-.45c.83.29 1.7.5 2.6.62A2 2 0 0 1 22 16.92z" />
-          </svg>
-          Toll-Free <strong>12345</strong>
-        </span>
-        <span class="announcement-sep" aria-hidden="true">|</span>
-        <span class="announcement-item">Mon–Sun: 7:00 AM – 7:00 PM</span>
-        <span class="announcement-sep" aria-hidden="true">|</span>
-        <span class="announcement-item">Pokhara, Gandaki Province, Nepal</span>
+        <span class="announcement-left">Welcome to KisanLine 12345 — Toll-Free Agricultural Helpline</span>
+        <div class="announcement-right">
+          <span>Toll-Free: <strong>12345</strong> | Mon–Sun: 7:00 AM – 7:00 PM</span>
+          <span class="announcement-sep" aria-hidden="true">|</span>
+          <span>Pokhara, Gandaki Province, Nepal</span>
+        </div>
       </div>
     </div>
 
@@ -41,88 +37,86 @@
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.77.62 2.6a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.48-1.19a2 2 0 0 1 2.11-.45c.83.29 1.7.5 2.6.62A2 2 0 0 1 22 16.92z" />
             </svg>
           </span>
-          <span class="site-brand-text">
-            <strong>KisanLine</strong>
-            <span>12345</span>
+          <span class="site-brand-stack">
+            <strong>KisanLine <span>12345</span></strong>
+            <small>Agricultural Support &amp; Field Dispatch</small>
           </span>
         </a>
 
         <nav class="site-nav-links" aria-label="Primary navigation">
           <a href="#home">Home</a>
-          <a href="#about">About</a>
-          <a href="#services">Services</a>
-          <a href="#impact">Impact</a>
-          <a href="#contact">Contact</a>
+          <a href="#about">About Us</a>
+          <a href="#services">Our Services</a>
+          <a href="#gallery">Field Work</a>
+          <a href="#advisories">Resources</a>
+          <a href="#contact">Contact Us</a>
         </nav>
 
-        <button type="button" class="btn btn-primary btn-sm site-signin-btn" data-open-signin>
-          Staff Sign In
+        <button type="button" class="btn btn-primary btn-xs site-signin-btn" data-open-signin>
+          STAFF SIGN IN
         </button>
       </div>
     </header>
 
     <main>
-      <!-- Full-Width Hero Banner -->
+      <!-- Hero Banner (Happy Nepali Farmer Portrait Right + Forest Gradient Left) -->
       <section id="home" class="hero-banner">
         <div class="hero-banner-bg" aria-hidden="true"></div>
         <div class="hero-banner-scrim" aria-hidden="true"></div>
         <div class="container hero-banner-content">
-          <span class="hero-eyebrow">Nepal Agricultural Support Helpline</span>
-          <h1 class="hero-title">Empowering Nepal’s Farmers, One Call at a Time</h1>
-          <p class="hero-lead">
-            Farmers dial <strong>12345</strong> from any basic feature phone to reach trained agronomy supervisors and local field assistants — with every visit verified by live photo, GPS coordinates, and 4-digit SMS OTP.
-          </p>
-          <div class="hero-cta-row">
-            <a href="tel:12345" class="btn btn-primary btn-lg">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.77.62 2.6a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.48-1.19a2 2 0 0 1 2.11-.45c.83.29 1.7.5 2.6.62A2 2 0 0 1 22 16.92z" />
-              </svg>
-              Dial 12345 Toll-Free
-            </a>
-            <button type="button" class="btn btn-hero-outline btn-lg" data-open-demo>
-              Try Visitor Demo
+          <div class="hero-copy-col">
+            <h1 class="hero-title">Empowering Nepal’s Farmers, One Call at a Time</h1>
+            <p class="hero-lead">
+              A call away. A field closer. Toll-free agricultural guidance, immediate field assistant dispatch, and verified OTP solutions straight to your phone.
+            </p>
+            <div class="hero-cta-row">
+              <a href="tel:12345" class="btn btn-primary btn-hero">DIAL 12345 TOLL-FREE</a>
+              <a href="#about" class="btn btn-hero-white btn-hero">HOW IT WORKS</a>
+            </div>
+            <button type="button" class="hero-demo-link" data-open-demo>
+              Preview Visitor Demo Mode →
             </button>
           </div>
         </div>
       </section>
 
       <!-- 6-Item Horizontal Feature Strip -->
-      <section class="feature-strip-wrap" aria-label="Key capabilities">
+      <section class="feature-strip-band" aria-label="Key capabilities">
         <div class="container">
           <div class="feature-strip">
             <div class="feature-strip-item">
               <span class="feature-strip-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.77.62 2.6a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.48-1.19a2 2 0 0 1 2.11-.45c.83.29 1.7.5 2.6.62A2 2 0 0 1 22 16.92z"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.77.62 2.6a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.48-1.19a2 2 0 0 1 2.11-.45c.83.29 1.7.5 2.6.62A2 2 0 0 1 22 16.92z"/></svg>
               </span>
               <span>24/7 Toll-Free Call</span>
             </div>
             <div class="feature-strip-item">
               <span class="feature-strip-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
               </span>
               <span>Expert Agro Advisory</span>
             </div>
             <div class="feature-strip-item">
               <span class="feature-strip-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
               </span>
               <span>Rapid Field Dispatch</span>
             </div>
             <div class="feature-strip-item">
               <span class="feature-strip-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               </span>
               <span>GPS &amp; Photo Verification</span>
             </div>
             <div class="feature-strip-item">
               <span class="feature-strip-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
               </span>
               <span>Crop &amp; Soil Care</span>
             </div>
             <div class="feature-strip-item">
               <span class="feature-strip-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
               </span>
               <span>Pest Management</span>
             </div>
@@ -130,165 +124,303 @@
         </div>
       </section>
 
-      <!-- About / Bridging the Gap Section -->
-      <section id="about" class="section section-tinted">
+      <!-- About / Bridging the Gap (Split Text Left + Dual Photo Frame Right) -->
+      <section id="about" class="section section-white">
         <div class="container about-grid">
           <div class="about-copy">
-            <span class="section-eyebrow">About KisanLine 12345</span>
-            <h2 class="section-heading">Bridging the Gap Between Farms and Agricultural Experts</h2>
+            <h2 class="section-heading">Bridging the Gap Between Farmers &amp; Field Experts</h2>
             <p class="section-text">
-              Most smallholder farmers in Nepal rely on basic feature phones with limited internet access. KisanLine 12345 ensures every farmer receives fast, practical field support — without needing to install an app or travel to a district office.
+              A call away. A field closer. Toll-free agricultural guidance and immediate local assistant dispatch designed for basic feature phones across Nepal.
             </p>
             <ul class="check-list">
               <li>
                 <span class="check-badge" aria-hidden="true">✓</span>
-                <span><strong>Works on any basic phone:</strong> Farmers call 12345 and confirm completion by reading a 4-digit SMS OTP aloud.</span>
+                <span>No smartphone or internet required for farmers to request help</span>
               </li>
               <li>
                 <span class="check-badge" aria-hidden="true">✓</span>
-                <span><strong>Direct supervisor oversight:</strong> Trained agronomy supervisors review every ticket and attach concise field guidance.</span>
+                <span>Trained supervisors assign clear treatment notes to local field staff</span>
               </li>
               <li>
                 <span class="check-badge" aria-hidden="true">✓</span>
-                <span><strong>Accountable field visits:</strong> Local assistants upload a live field photo, GPS coordinates, and timestamp on site.</span>
-              </li>
-              <li>
-                <span class="check-badge" aria-hidden="true">✓</span>
-                <span><strong>Clean role-based workspace:</strong> Dedicated desks for Call Operators, Supervisors, and Field Assistants.</span>
+                <span>Every visit verified with live photo, GPS coordinates, and 4-digit OTP</span>
               </li>
             </ul>
+            <div style="margin-top: 22px;">
+              <a href="#services" class="btn btn-primary btn-xs">LEARN MORE</a>
+            </div>
           </div>
 
-          <div class="about-media-card">
-            <img src="nepal-terraces.png" alt="Terraced farms in the hills of Nepal" class="about-photo" />
-            <div class="about-media-caption">
-              <div class="about-step-row">
-                <span class="about-step-pill">01 Call 12345</span>
-                <span class="about-step-arrow" aria-hidden="true">→</span>
-                <span class="about-step-pill">02 Dispatch Staff</span>
-                <span class="about-step-arrow" aria-hidden="true">→</span>
-                <span class="about-step-pill">03 Verify OTP</span>
-              </div>
-              <p>Every resolved ticket carries photo, GPS, timestamp, and farmer-confirmed OTP proof.</p>
-            </div>
+          <div class="about-dual-photo">
+            <img src="/assets/about-operator.jpg" alt="KisanLine call operator taking a farmer call" />
+            <img src="/assets/about-field-visit.jpg" alt="Local field assistant inspecting terraced crops with tablet" />
           </div>
         </div>
       </section>
 
-      <!-- Our Core Services 4-Card Grid -->
-      <section id="services" class="section section-white">
+      <!-- Our Core Services (4 Photo Cards + Overlapping Circular Emerald Icon) -->
+      <section id="services" class="section section-tinted">
         <div class="container">
-          <div class="section-header-center">
-            <span class="section-eyebrow">Our Core Services</span>
-            <h2 class="section-heading">Practical Support for Every Growing Season</h2>
-            <p class="section-text">
-              Structured telephone triage paired with real local field visits across Nepal’s mid-hills and Terai districts.
-            </p>
-          </div>
+          <h2 class="section-heading section-title-center">Our Core Services</h2>
 
           <div class="services-grid">
             <article class="service-card">
-              <span class="service-icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
-              </span>
-              <h3>Crop Health &amp; Pest Management</h3>
-              <p>Rapid identification of blights, rusts, fall armyworm, and whiteflies with safe, practical treatment notes.</p>
+              <div class="service-photo-wrap">
+                <img src="/assets/service-crop.jpg" alt="Healthy red tomatoes on vine" />
+              </div>
+              <div class="service-card-body">
+                <span class="service-float-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                </span>
+                <h3>Crop Health &amp; Pest Management</h3>
+                <p>Advisory &amp; urgent dispatch</p>
+              </div>
             </article>
 
             <article class="service-card">
-              <span class="service-icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-              </span>
-              <h3>Soil Health &amp; Fertilizer Guidance</h3>
-              <p>Balanced nutrient recommendations, composting advice, and drainage planning suited to local crop plots.</p>
+              <div class="service-photo-wrap">
+                <img src="/assets/service-soil.jpg" alt="Farmer inspecting fertile dark soil" />
+              </div>
+              <div class="service-card-body">
+                <span class="service-float-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </span>
+                <h3>Soil Health &amp; Fertilizer Guidance</h3>
+                <p>Soil sampling &amp; treatment</p>
+              </div>
             </article>
 
             <article class="service-card">
-              <span class="service-icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              </span>
-              <h3>Field Dispatch &amp; Verification</h3>
-              <p>Local assistants visit farms directly and close tickets only with live photo, GPS, timestamp, and farmer OTP.</p>
+              <div class="service-photo-wrap">
+                <img src="/assets/service-dispatch.jpg" alt="Field assistants reviewing dispatch notes" />
+              </div>
+              <div class="service-card-body">
+                <span class="service-float-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
+                <h3>Field Dispatch &amp; Verification</h3>
+                <p>On-site assistance &amp; OTP proof</p>
+              </div>
             </article>
 
             <article class="service-card">
-              <span class="service-icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-              </span>
-              <h3>Weather &amp; Irrigation Advisory</h3>
-              <p>Timely monsoon drainage guidance, tunnel-farm humidity checks, and drought-period irrigation scheduling.</p>
+              <div class="service-photo-wrap">
+                <img src="/assets/service-irrigation.jpg" alt="Rows of irrigated farmland in Nepal" />
+              </div>
+              <div class="service-card-body">
+                <span class="service-float-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                </span>
+                <h3>Weather &amp; Irrigation Advisory</h3>
+                <p>Monsoon &amp; water management</p>
+              </div>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- Deep Forest Green Impact Stats Band -->
+      <!-- Deep Forest Green Impact Stats Band with Leafy Pattern -->
       <section id="impact" class="impact-band" aria-label="Program impact">
+        <div class="impact-pattern" aria-hidden="true"></div>
         <div class="container impact-grid">
           <div class="impact-item">
             <strong class="impact-value">14,250+</strong>
-            <span class="impact-label">Farmers Reached</span>
+            <span class="impact-label">FARMERS REACHED</span>
           </div>
           <div class="impact-item">
             <strong class="impact-value">580+</strong>
-            <span class="impact-label">Field Visits</span>
+            <span class="impact-label">FIELD VISITS</span>
           </div>
           <div class="impact-item">
             <strong class="impact-value">15+</strong>
-            <span class="impact-label">Districts Covered</span>
+            <span class="impact-label">DISTRICTS COVERED</span>
           </div>
           <div class="impact-item">
             <strong class="impact-value">98.4%</strong>
-            <span class="impact-label">Resolution Rate</span>
+            <span class="impact-label">RESOLUTION RATE</span>
           </div>
         </div>
       </section>
 
-      <!-- Emerald CTA Bar -->
+      <!-- Our Work in the Fields (4x2 Photo Gallery Grid) -->
+      <section id="gallery" class="section section-white">
+        <div class="container">
+          <h2 class="section-heading section-title-center">Our Work in the Fields</h2>
+          <div class="gallery-grid">
+            <figure class="gallery-item"><img src="/assets/about-field-visit.jpg" alt="Field officer inspecting green crops" /></figure>
+            <figure class="gallery-item"><img src="/assets/service-dispatch.jpg" alt="Agronomy team checking terraced fields" /></figure>
+            <figure class="gallery-item"><img src="/assets/service-soil.jpg" alt="Inspecting fertile dark soil" /></figure>
+            <figure class="gallery-item"><img src="/assets/gallery-terraces.png" alt="Misty green terraced farms in Nepal" /></figure>
+            <figure class="gallery-item"><img src="/assets/service-irrigation.jpg" alt="Irrigated vegetable rows in Nepal valley" /></figure>
+            <figure class="gallery-item"><img src="/assets/news-tomato.jpg" alt="Morning dew on ripening tomatoes" /></figure>
+            <figure class="gallery-item"><img src="/assets/about-operator.jpg" alt="Call center operator answering farmer helpline" /></figure>
+            <figure class="gallery-item"><img src="/assets/service-crop.jpg" alt="Healthy ripening tomato crop" /></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Our Leadership & Field Coordinators (4 Portrait Cards) -->
+      <section class="section section-tinted">
+        <div class="container">
+          <h2 class="section-heading section-title-center">Our Leadership &amp; Field Coordinators</h2>
+          <div class="team-showcase-grid">
+            <article class="team-portrait-card">
+              <div class="team-portrait-wrap">
+                <img src="/assets/about-field-visit.jpg" alt="Suman Shrestha — Project Director" style="object-position: center 20%;" />
+              </div>
+              <div class="team-portrait-info">
+                <strong>Suman Shrestha</strong>
+                <span>Project Director</span>
+              </div>
+            </article>
+            <article class="team-portrait-card">
+              <div class="team-portrait-wrap">
+                <img src="/assets/team-2.jpg" alt="Rina Thapa — Call Center Supervisor" />
+              </div>
+              <div class="team-portrait-info">
+                <strong>Rina Thapa</strong>
+                <span>Call Center Supervisor</span>
+              </div>
+            </article>
+            <article class="team-portrait-card">
+              <div class="team-portrait-wrap">
+                <img src="/assets/hero-farmer.jpg" alt="Nabin Gurung — Lead Field Coordinator" style="object-position: 78% 18%;" />
+              </div>
+              <div class="team-portrait-info">
+                <strong>Nabin Gurung</strong>
+                <span>Lead Field Coordinator</span>
+              </div>
+            </article>
+            <article class="team-portrait-card">
+              <div class="team-portrait-wrap">
+                <img src="/assets/about-operator.jpg" alt="Mina Adhikari — Senior Agronomist" style="object-position: center 15%;" />
+              </div>
+              <div class="team-portrait-info">
+                <strong>Mina Adhikari</strong>
+                <span>Senior Agronomist</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Full-Width Emerald CTA Strip -->
       <section class="cta-band">
         <div class="container cta-band-inner">
-          <div>
-            <h2>Need Urgent Field Assistance? Dial 12345 Toll-Free</h2>
-            <p>Our call desk and local field assistants operate daily across Nepal.</p>
+          <h2>Need Urgent Field Assistance? Dial 12345 Toll-Free</h2>
+          <button type="button" class="btn btn-white btn-xs" data-open-signin>CONTACT OUR TEAM</button>
+        </div>
+      </section>
+
+      <!-- What Our Farmers Say (3 Testimonials) -->
+      <section class="section section-tinted">
+        <div class="container">
+          <h2 class="section-heading section-title-center">What Our Farmers Say</h2>
+          <div class="testimonials-grid">
+            <article class="testimonial-card">
+              <div class="testimonial-head">
+                <img src="/assets/hero-farmer.jpg" alt="Ramesh Tamang" class="testimonial-avatar" style="object-position: 78% 18%;" />
+                <div>
+                  <div class="testimonial-name-row">
+                    <strong>Ramesh Tamang</strong>
+                    <span>Gorkha</span>
+                  </div>
+                  <div class="testimonial-stars" aria-label="5 out of 5 stars">★★★★★</div>
+                </div>
+              </div>
+              <p>“Saved my potato crop from late blight within hours of calling 12345.”</p>
+            </article>
+
+            <article class="testimonial-card">
+              <div class="testimonial-head">
+                <img src="/assets/team-2.jpg" alt="Sunita Sunar" class="testimonial-avatar" />
+                <div>
+                  <div class="testimonial-name-row">
+                    <strong>Sunita Sunar</strong>
+                    <span>Kaski</span>
+                  </div>
+                  <div class="testimonial-stars" aria-label="5 out of 5 stars">★★★★★</div>
+                </div>
+              </div>
+              <p>“The field assistant came right to my terraced plot and guided me step by step.”</p>
+            </article>
+
+            <article class="testimonial-card">
+              <div class="testimonial-head">
+                <img src="/assets/about-field-visit.jpg" alt="Hari Prasad" class="testimonial-avatar" style="object-position: center 20%;" />
+                <div>
+                  <div class="testimonial-name-row">
+                    <strong>Hari Prasad</strong>
+                    <span>Tanahun</span>
+                  </div>
+                  <div class="testimonial-stars" aria-label="5 out of 5 stars">★★★★★</div>
+                </div>
+              </div>
+              <p>“Clear, reliable advice right over my basic phone — no smartphone needed.”</p>
+            </article>
           </div>
-          <div class="cta-band-actions">
-            <a href="tel:12345" class="btn btn-white btn-lg">Call 12345 Now</a>
-            <button type="button" class="btn btn-forest btn-lg" data-open-signin>Staff Sign In</button>
+        </div>
+      </section>
+
+      <!-- Latest Advisory & News (3 Photo Cards) -->
+      <section id="advisories" class="section section-white">
+        <div class="container">
+          <h2 class="section-heading section-title-center">Latest Advisory &amp; News</h2>
+          <div class="news-grid">
+            <article class="news-card">
+              <img src="/assets/news-tomato.jpg" alt="Managing early blight in tomato crops" />
+              <div class="news-card-body">
+                <h3>Managing Early Blight in Tomato Crops</h3>
+              </div>
+            </article>
+
+            <article class="news-card">
+              <img src="/assets/service-soil.jpg" alt="Pre-monsoon soil preparation tips" />
+              <div class="news-card-body">
+                <h3>Pre-Monsoon Soil Preparation Tips</h3>
+              </div>
+            </article>
+
+            <article class="news-card">
+              <img src="/assets/service-dispatch.jpg" alt="How KisanLine dispatches assistance" />
+              <div class="news-card-body">
+                <h3>How KisanLine Dispatches Assistance</h3>
+              </div>
+            </article>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- 4-Column Deep Forest Green Footer -->
+    <!-- Dark Charcoal / Obsidian 4-Column Footer -->
     <footer id="contact" class="site-footer">
       <div class="container footer-grid">
         <div class="footer-col">
-          <div class="footer-brand">
-            <span class="site-brand-mark" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.77.62 2.6a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.48-1.19a2 2 0 0 1 2.11-.45c.83.29 1.7.5 2.6.62A2 2 0 0 1 22 16.92z" />
-              </svg>
-            </span>
-            <strong>KisanLine <span>12345</span></strong>
-          </div>
+          <h4>About KisanLine</h4>
           <p class="footer-desc">
-            Agricultural support and verified field dispatch connecting Nepal’s farmers to agronomy experts from any basic phone.
+            Trusted toll-free agricultural support and verified field dispatch serving farming communities across Nepal directly from basic phones.
           </p>
+          <div class="footer-socials" aria-label="Social links">
+            <a href="#contact" aria-label="Facebook">f</a>
+            <a href="#contact" aria-label="X">𝕏</a>
+            <a href="#contact" aria-label="LinkedIn">in</a>
+            <a href="#contact" aria-label="Helpline">✆</a>
+          </div>
         </div>
 
         <div class="footer-col">
           <h4>Quick Links</h4>
           <ul>
             <li><a href="#home">Home</a></li>
-            <li><a href="#about">About KisanLine</a></li>
-            <li><a href="#services">Core Services</a></li>
-            <li><a href="#impact">Impact Stats</a></li>
+            <li><a href="#about">About Us</a></li>
+            <li><a href="#services">Our Services</a></li>
+            <li><a href="#gallery">Field Work</a></li>
             <li><button type="button" class="footer-link-btn" data-open-signin>Staff Sign In</button></li>
           </ul>
         </div>
 
         <div class="footer-col">
-          <h4>Services</h4>
+          <h4>Core Services</h4>
           <ul>
             <li>Crop Health &amp; Pest Management</li>
             <li>Soil Health &amp; Fertilizer Guidance</li>
@@ -298,10 +430,10 @@
         </div>
 
         <div class="footer-col">
-          <h4>Contact</h4>
+          <h4>Contact Info</h4>
           <ul>
+            <li>Toll-Free: <strong>12345</strong></li>
             <li>Pokhara, Gandaki Province, Nepal</li>
-            <li>Toll-Free Helpline: <strong>12345</strong></li>
             <li>Mon–Sun: 7:00 AM – 7:00 PM</li>
             <li>support@kisanline.org.np</li>
           </ul>
@@ -310,8 +442,7 @@
 
       <div class="footer-bottom">
         <div class="container footer-bottom-inner">
-          <span>© 2027 KisanLine 12345. Agricultural Support &amp; Field Dispatch.</span>
-          <span>Serving Nepal’s Farming Communities</span>
+          <span>© 2027 KisanLine 12345. All Rights Reserved.</span>
         </div>
       </div>
     </footer>
@@ -465,6 +596,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
