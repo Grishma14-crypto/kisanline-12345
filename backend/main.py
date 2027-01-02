@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import logging
 import re
 import secrets
@@ -7,11 +5,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile, status
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from models import (
     BASE_DIR,
@@ -62,12 +63,26 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+limiter = Limiter(key_func=get_remote_address)
+
 app = FastAPI(
     title="KisanLine 12345 API",
     description="Agricultural Support & Field Dispatch API for Nepal",
     version="1.0.0",
     lifespan=lifespan,
 )
+app.state.limiter = limiter
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_exceeded_handler(_request: Request, _exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        content={
+            "detail": "Too many login attempts. Please wait a minute and try again."
+        },
+        headers={"Retry-After": "60"},
+    )
 
 app.add_middleware(
     CORSMiddleware,
@@ -165,18 +180,23 @@ def health_check():
 
 
 @app.post("/api/auth/login")
-def login(payload: LoginRequest):
+@limiter.limit("5/minute")
+def login(request: Request, payload: LoginRequest):
     email = payload.email.strip().lower()
     if not EMAIL_REGEX.match(email):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please enter a valid email address.",
         )
-    user = authenticate_user(email, payload.password)
+    user, auth_status, error_detail, retry_after = authenticate_user(
+        email, payload.password
+    )
     if not user:
+        headers = {"Retry-After": str(retry_after)} if retry_after > 0 else None
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
+            status_code=auth_status,
+            detail=error_detail,
+            headers=headers,
         )
     token = create_session(user.id)
     return {"token": token, "user": user.to_dict()}

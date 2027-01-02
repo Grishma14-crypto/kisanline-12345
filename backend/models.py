@@ -24,6 +24,8 @@ VALID_ROLES = ("operator", "supervisor", "assistant")
 VALID_STATUSES = ("OPEN", "ASSIGNED", "VERIFIED_SOLVED")
 OTP_TTL_SECONDS = 600
 MAX_OTP_ATTEMPTS = 5
+MAX_FAILED_LOGIN_ATTEMPTS = 5
+LOGIN_LOCKOUT_MINUTES = 15
 
 
 def utc_now_iso() -> str:
@@ -186,6 +188,8 @@ def init_db() -> None:
                 password_hash TEXT NOT NULL,
                 role TEXT NOT NULL CHECK (role IN ('operator', 'supervisor', 'assistant')),
                 region TEXT NOT NULL DEFAULT 'Nepal',
+                failed_attempts INTEGER NOT NULL DEFAULT 0,
+                locked_until TEXT,
                 created_at TEXT NOT NULL
             );
 
@@ -239,6 +243,18 @@ def init_db() -> None:
             );
             """
         )
+        # Safe ALTER TABLE migration to preserve existing users table data
+        user_cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(users)").fetchall()
+        }
+        if "failed_attempts" not in user_cols:
+            conn.execute(
+                "ALTER TABLE users ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0"
+            )
+        if "locked_until" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN locked_until TEXT")
+
         _seed_admin_account(conn)
 
 
@@ -339,23 +355,74 @@ def _hydrate_ticket(conn: sqlite3.Connection, row: sqlite3.Row) -> Ticket:
     )
 
 
-def authenticate_user(email: str, password: str) -> Optional[User]:
+def authenticate_user(
+    email: str,
+    password: str,
+) -> tuple[Optional[User], int, str, int]:
+    """Authenticate by email + password with per-account lockout tracking.
+
+    Returns (user, status_code, error_detail, retry_after_seconds).
+    """
     clean_email = email.strip().lower()
+    now_dt = datetime.now(timezone.utc).replace(microsecond=0)
+    generic_error = "Invalid email or password."
+
     with get_connection() as conn:
         row = conn.execute(
             "SELECT * FROM users WHERE email = ?", (clean_email,)
         ).fetchone()
         if not row:
-            return None
+            return None, 401, generic_error, 0
+
+        locked_until_raw = row["locked_until"]
+        lock_expired = False
+        if locked_until_raw:
+            locked_until_dt = datetime.fromisoformat(locked_until_raw)
+            if now_dt < locked_until_dt:
+                retry_after = max(1, int((locked_until_dt - now_dt).total_seconds()))
+                wait_mins = max(1, (retry_after + 59) // 60)
+                return (
+                    None,
+                    429,
+                    f"Account temporarily locked due to too many failed attempts. Please try again in {wait_mins} minute(s).",
+                    retry_after,
+                )
+            lock_expired = True
+
         is_valid, needs_rehash = verify_password(password, row["password_hash"])
         if not is_valid:
-            return None
+            base_attempts = 0 if lock_expired else int(row["failed_attempts"] or 0)
+            new_attempts = base_attempts + 1
+            if new_attempts >= MAX_FAILED_LOGIN_ATTEMPTS:
+                locked_until_iso = (
+                    now_dt + timedelta(minutes=LOGIN_LOCKOUT_MINUTES)
+                ).isoformat()
+                conn.execute(
+                    "UPDATE users SET failed_attempts = ?, locked_until = ? WHERE id = ?",
+                    (new_attempts, locked_until_iso, row["id"]),
+                )
+            else:
+                conn.execute(
+                    "UPDATE users SET failed_attempts = ?, locked_until = NULL WHERE id = ?",
+                    (new_attempts, row["id"]),
+                )
+            return None, 401, generic_error, 0
+
         if needs_rehash:
             conn.execute(
-                "UPDATE users SET password_hash = ? WHERE id = ?",
+                """
+                UPDATE users
+                SET password_hash = ?, failed_attempts = 0, locked_until = NULL
+                WHERE id = ?
+                """,
                 (hash_password(password), row["id"]),
             )
-        return _row_to_user(row)
+        elif row["failed_attempts"] or locked_until_raw:
+            conn.execute(
+                "UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = ?",
+                (row["id"],),
+            )
+        return _row_to_user(row), 200, "", 0
 
 
 def create_session(user_id: int) -> str:
